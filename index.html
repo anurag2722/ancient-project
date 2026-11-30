@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aurelia Historical City Museum — Artifact Explorer &amp; Exhibition Pass</title>
+
+    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        alabaster: '#FAF7F2',
+                        parchment: '#F2ECE1',
+                        obsidian: '#1C1B19',
+                        vault: '#121110',
+                        vaultCard: '#1E1D1A',
+                        bronze: {
+                            DEFAULT: '#B58D3D',
+                            light: '#D4AF5A',
+                            dark: '#8E6C29',
+                        },
+                        terracotta: {
+                            DEFAULT: '#7A2E2E',
+                            light: '#A84444',
+                            soft: '#F5E8E8',
+                        }
+                    },
+                    boxShadow: {
+                        editorial: '0 10px 30px -10px rgba(28, 27, 25, 0.08)',
+                        editorialDark: '0 12px 32px -10px rgba(0, 0, 0, 0.5)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Editorial Typography & Custom Transitions */
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3, h4, .font-editorial {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        /* Architectural Floor Plan Wing Transitions */
+        .floor-wing {
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+        }
+        .floor-wing:hover {
+            filter: brightness(0.96);
+        }
+        .dark .floor-wing:hover {
+            filter: brightness(1.16);
+        }
+        .floor-wing.active-wing .wing-shape {
+            stroke: #B58D3D;
+            stroke-width: 3.5;
+            fill: rgba(181, 141, 61, 0.22);
+        }
+        .dark .floor-wing.active-wing .wing-shape {
+            stroke: #D4AF5A;
+            stroke-width: 3.5;
+            fill: rgba(212, 175, 90, 0.24);
+        }
+
+        /* Subtle Image Skeleton Shimmer */
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .img-skeleton {
+            background: linear-gradient(90deg, #EFE9DE 25%, #F8F4EC 50%, #EFE9DE 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.8s infinite linear;
+        }
+        .dark .img-skeleton {
+            background: linear-gradient(90deg, #1B1A17 25%, #262420 50%, #1B1A17 75%);
+            background-size: 200% 100%;
+        }
+
+        /* Audio Guide Equalizer Animation */
+        @keyframes eqBar {
+            0%, 100% { transform: scaleY(0.3); }
+            50% { transform: scaleY(1); }
+        }
+        .eq-bar {
+            transform-origin: bottom;
+            animation: eqBar 0.8s ease-in-out infinite;
+        }
+        .eq-bar:nth-child(2) { animation-delay: 0.2s; }
+        .eq-bar:nth-child(3) { animation-delay: 0.4s; }
+
+        /* Toast Entrance */
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(14px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .toast-enter {
+            animation: toastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Print Styles for Digital Exhibition Day-Pass */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-pass, #printable-pass * {
+                visibility: visible;
+            }
+            #printable-pass {
+                position: fixed;
+                inset: 0;
+                margin: 0 auto;
+                padding: 24px;
+                background: #FFFFFF !important;
+                color: #1C1B19 !important;
+                box-shadow: none !important;
+                border: 2px solid #B58D3D !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-alabaster text-obsidian dark:bg-vault dark:text-[#F5F0E6] transition-colors duration-300 overflow-x-hidden selection:bg-bronze/30">
+
+    <!-- ========================================================= -->
+    <!-- STICKY NAVIGATION HEADER                                  -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-alabaster/92 dark:bg-vault/92 border-b border-stone-200/80 dark:border-stone-800/80 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Brand Emblem -->
+                <a href="#top" class="flex items-center gap-3 group focus:outline-none">
+                    <div class="w-10 h-10 rounded-xl bg-obsidian dark:bg-bronze/20 border border-bronze/40 flex items-center justify-center text-bronze-light shadow-sm group-hover:scale-105 transition-transform">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 21h18M4 18h16M5 10v8M9 10v8M15 10v8M19 10v8M2 10l10-7 10 7H2z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="block font-serif text-lg sm:text-xl font-semibold tracking-tight leading-none text-obsidian dark:text-[#F5F0E6]">Aurelia Museum</span>
+                        <span class="block text-[10px] sm:text-xs uppercase tracking-[0.2em] text-bronze dark:text-bronze-light font-semibold mt-0.5">Historical City Collection</span>
+                    </div>
+                </a>
+
+                <!-- Desktop Nav -->
+                <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-stone-700 dark:text-stone-300">
+                    <a href="#floor-plan" class="hover:text-bronze dark:hover:text-bronze-light transition-colors">Floor Plan</a>
+                    <a href="#artifact-explorer" class="hover:text-bronze dark:hover:text-bronze-light transition-colors">Artifact Explorer</a>
+                    <a href="#scavenger-hunt" class="hover:text-bronze dark:hover:text-bronze-light transition-colors">Scavenger Hunt</a>
+                    <a href="#book-pass" class="hover:text-bronze dark:hover:text-bronze-light transition-colors">Book Pass</a>
+                </nav>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Daylight Gallery / Evening Vault Theme Toggle -->
+                    <button id="theme-toggle" type="button" aria-label="Toggle Daylight Gallery or Evening Vault theme"
+                        class="flex items-center gap-2 px-3 py-2 rounded-xl border border-stone-300/80 dark:border-stone-700 bg-white/85 dark:bg-vaultCard hover:border-bronze dark:hover:border-bronze-light text-xs font-medium text-stone-700 dark:text-stone-200 transition-all shadow-sm">
+                        <span class="hidden dark:inline-block text-bronze-light">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                        </span>
+                        <span class="inline-block dark:hidden text-obsidian">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                        </span>
+                        <span id="theme-label" class="hidden lg:inline">Evening Vault</span>
+                    </button>
+
+                    <!-- My Curated Tour Drawer Trigger -->
+                    <button id="open-tour-btn" type="button"
+                        class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-obsidian dark:bg-bronze text-alabaster dark:text-obsidian font-semibold text-xs sm:text-sm hover:opacity-90 transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                        <span>My Tour</span>
+                        <span id="tour-badge-count" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-bronze text-white dark:bg-obsidian dark:text-bronze-light">0</span>
+                    </button>
+
+                    <!-- Mobile Menu Toggle -->
+                    <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu"
+                        class="md:hidden p-2 rounded-xl border border-stone-300 dark:border-stone-700 text-obsidian dark:text-stone-200">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Dropdown Nav -->
+        <div id="mobile-nav" class="hidden md:hidden border-t border-stone-200 dark:border-stone-800 bg-alabaster dark:bg-vault px-4 py-4 space-y-2">
+            <a href="#floor-plan" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-parchment dark:hover:bg-vaultCard">Floor Plan</a>
+            <a href="#artifact-explorer" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-parchment dark:hover:bg-vaultCard">Artifact Explorer</a>
+            <a href="#scavenger-hunt" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-parchment dark:hover:bg-vaultCard">Scavenger Hunt</a>
+            <a href="#book-pass" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-parchment dark:hover:bg-vaultCard">Book Pass</a>
+        </div>
+    </header>
+
+    <main id="top">
+        <!-- ========================================================= -->
+        <!-- HERO SECTION WITH REAL MUSEUM GALLERY PHOTO BACKDROP      -->
+        <!-- ========================================================= -->
+        <section class="relative overflow-hidden border-b border-stone-800 bg-obsidian text-[#FAF7F2]">
+            <!-- Real Museum Gallery Interior Photograph -->
+            <img
+                src="https://commons.wikimedia.org/wiki/Special:FilePath/Interior_view_of_National_Museum,_New_Delhi.jpg?width=1400"
+                alt="Interior gallery view of a historical museum"
+                referrerpolicy="no-referrer"
+                class="absolute inset-0 w-full h-full object-cover object-center opacity-50 scale-105"
+                onerror="this.style.display='none'"
+            >
+            <!-- Rich Editorial Dark Gradient Overlay -->
+            <div class="absolute inset-0 bg-gradient-to-r from-[#121110]/95 via-[#1C1B19]/82 to-[#121110]/65"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#121110] via-transparent to-[#121110]/40"></div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-28 relative z-10">
+                <div class="max-w-3xl">
+                    <div class="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-bronze/40 text-xs font-medium text-[#FAF7F2] mb-6">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Open Daily &bull; 9:30 AM – 6:30 PM IST</span>
+                        <span class="text-white/30">|</span>
+                        <span class="text-bronze-light font-semibold">Up to 40% Student Group Concession</span>
+                    </div>
+
+                    <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-[#FAF7F2]">
+                        Aurelia Historical City Museum
+                        <span class="block italic font-normal text-bronze-light mt-2 text-2xl sm:text-3xl lg:text-4xl">
+                            Artifact Explorer &amp; Exhibition Pass
+                        </span>
+                    </h1>
+
+                    <p class="mt-6 text-base sm:text-lg text-stone-200/90 leading-relaxed max-w-2xl">
+                        Step inside four curated architectural wings uniting India’s timeless antiquities with celebrated treasures of world history. Inspect high-resolution museum artifacts with curator audio guides, conquer the student scavenger hunt, and generate your digital QR day-pass.
+                    </p>
+
+                    <!-- Primary CTAs -->
+                    <div class="mt-8 flex flex-wrap items-center gap-3.5">
+                        <a href="#floor-plan" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-bronze hover:bg-bronze-light text-obsidian font-bold text-sm transition-all shadow-lg">
+                            <span>Explore Floor Plan</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                        </a>
+                        <a href="#scavenger-hunt" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/25 text-[#FAF7F2] font-semibold text-sm transition-all">
+                            <span>Start Scavenger Hunt</span>
+                        </a>
+                        <a href="#book-pass" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-terracotta hover:bg-terracotta-light text-[#FAF7F2] font-semibold text-sm transition-all shadow-md">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+                            <span>Book Day Pass</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Quick Stats Strip -->
+                <div class="mt-14 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl">
+                    <div class="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+                        <div class="text-[11px] uppercase tracking-[0.2em] text-bronze-light font-bold">Permanent Archive</div>
+                        <div class="font-serif text-2xl font-semibold mt-1">16 Masterworks</div>
+                        <p class="text-xs text-stone-300 mt-1">Authenticated high-resolution archival plates with spoken audio guides.</p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+                        <div class="text-[11px] uppercase tracking-[0.2em] text-bronze-light font-bold">Architecture</div>
+                        <div class="font-serif text-2xl font-semibold mt-1">4 Curated Halls</div>
+                        <p class="text-xs text-stone-300 mt-1">Ancient Civilization, Royal Armory, Medieval Art &amp; Natural History.</p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+                        <div class="text-[11px] uppercase tracking-[0.2em] text-bronze-light font-bold">Global Dialogue</div>
+                        <div class="font-serif text-2xl font-semibold mt-1">8 Indian &amp; 8 Global</div>
+                        <p class="text-xs text-stone-300 mt-1">From Mohenjo-daro &amp; Thanjavur to Luxor, Kyoto, Bavaria &amp; Montana.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 1. INTERACTIVE MUSEUM GALLERY FLOOR PLAN SELECTOR         -->
+        <!-- ========================================================= -->
+        <section id="floor-plan" class="py-16 sm:py-20 border-b border-stone-200/80 dark:border-stone-800/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+                    <div>
+                        <span class="text-xs uppercase tracking-[0.22em] font-bold text-bronze">Architectural Blueprint</span>
+                        <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-2">Interactive Museum Floor Plan</h2>
+                        <p class="text-sm sm:text-base text-stone-600 dark:text-stone-400 mt-2 max-w-2xl">
+                            Click any gallery wing on the schematic or use the tabs below to inspect curator notes, highlight previews, and filter the Artifact Explorer.
+                        </p>
+                    </div>
+                    <button id="floor-reset-btn" type="button"
+                        class="self-start md:self-auto px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold hover:border-bronze dark:hover:border-bronze-light transition-colors">
+                        Show All Galleries (16)
+                    </button>
+                </div>
+
+                <!-- Gallery Selector Tabs -->
+                <div id="floor-tabs" class="flex flex-wrap gap-2 mb-8" role="tablist" aria-label="Museum Gallery Halls"></div>
+
+                <!-- Blueprint SVG + Dynamic Hall Overview Panel -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                    <!-- Interactive Architectural SVG Floor Plan -->
+                    <div class="lg:col-span-7 rounded-3xl bg-white dark:bg-vaultCard border border-stone-200/90 dark:border-stone-800 p-4 sm:p-6 shadow-editorial dark:shadow-editorialDark flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 mb-3 px-1">
+                            <span class="font-semibold uppercase tracking-wider">Aurelia Wing Schematic &bull; Click a Hall</span>
+                            <span class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-bronze inline-block"></span> Selected Hall
+                            </span>
+                        </div>
+
+                        <div class="w-full overflow-hidden rounded-2xl bg-alabaster dark:bg-[#161513] border border-stone-200/70 dark:border-stone-800 p-2 sm:p-4">
+                            <svg id="museum-floor-svg" viewBox="0 0 680 460" class="w-full h-auto select-none" role="img" aria-label="Interactive architectural floor plan of Aurelia Historical City Museum">
+                                <defs>
+                                    <pattern id="blueprintGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                                        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="currentColor" stroke-opacity="0.06" stroke-width="1"/>
+                                    </pattern>
+                                </defs>
+                                <rect x="0" y="0" width="680" height="460" fill="url(#blueprintGrid)" class="text-obsidian dark:text-alabaster"/>
+
+                                <!-- Compass Rose -->
+                                <g transform="translate(625, 48)" class="text-stone-400 dark:text-stone-500">
+                                    <circle cx="0" cy="0" r="22" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
+                                    <path d="M0 -18 L4 -4 L0 -7 L-4 -4 Z" fill="#B58D3D"/>
+                                    <text x="0" y="-25" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">N</text>
+                                    <text x="0" y="33" text-anchor="middle" font-size="8" fill="currentColor">S</text>
+                                    <text x="29" y="3" text-anchor="middle" font-size="8" fill="currentColor">E</text>
+                                    <text x="-29" y="3" text-anchor="middle" font-size="8" fill="currentColor">W</text>
+                                </g>
+
+                                <!-- Connecting Corridors -->
+                                <g stroke="currentColor" stroke-opacity="0.25" stroke-width="2" fill="none" class="text-stone-500">
+                                    <rect x="315" y="128" width="50" height="44" fill="currentColor" fill-opacity="0.04"/>
+                                    <rect x="315" y="288" width="50" height="44" fill="currentColor" fill-opacity="0.04"/>
+                                    <rect x="218" y="205" width="64" height="50" fill="currentColor" fill-opacity="0.04"/>
+                                    <rect x="398" y="205" width="64" height="50" fill="currentColor" fill-opacity="0.04"/>
+                                </g>
+
+                                <!-- NORTH WING: Medieval Art -->
+                                <g class="floor-wing" data-hall="medieval-art" tabindex="0" role="button" aria-label="Select Medieval Art Hall">
+                                    <rect class="wing-shape" x="210" y="24" width="260" height="104" rx="14"
+                                        fill="rgba(181, 141, 61, 0.06)" stroke="#9A9284" stroke-width="1.8"/>
+                                    <text x="340" y="58" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#B58D3D">UPPER LEVEL &bull; NORTH WING</text>
+                                    <text x="340" y="83" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="18" font-weight="600" class="fill-obsidian dark:fill-[#FAF7F2]">Medieval Art</text>
+                                    <text x="340" y="106" text-anchor="middle" font-size="11" class="fill-stone-500 dark:fill-stone-400">4 Artifacts &bull; Bronze, Manuscripts &amp; Porcelain</text>
+                                </g>
+
+                                <!-- SOUTH WING: Natural History -->
+                                <g class="floor-wing" data-hall="natural-history" tabindex="0" role="button" aria-label="Select Natural History Hall">
+                                    <rect class="wing-shape" x="210" y="332" width="260" height="104" rx="14"
+                                        fill="rgba(181, 141, 61, 0.06)" stroke="#9A9284" stroke-width="1.8"/>
+                                    <text x="340" y="366" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#B58D3D">UPPER LEVEL &bull; SOUTH WING</text>
+                                    <text x="340" y="391" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="18" font-weight="600" class="fill-obsidian dark:fill-[#FAF7F2]">Natural History</text>
+                                    <text x="340" y="414" text-anchor="middle" font-size="11" class="fill-stone-500 dark:fill-stone-400">4 Artifacts &bull; Fossils &amp; Paleontology</text>
+                                </g>
+
+                                <!-- WEST WING: Royal Weapons & Armory -->
+                                <g class="floor-wing" data-hall="royal-weapons" tabindex="0" role="button" aria-label="Select Royal Weapons and Armory Hall">
+                                    <rect class="wing-shape" x="22" y="148" width="196" height="164" rx="14"
+                                        fill="rgba(122, 46, 46, 0.06)" stroke="#9A9284" stroke-width="1.8"/>
+                                    <text x="120" y="194" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.2" fill="#7A2E2E" class="dark:fill-[#D47A7A]">GROUND FLOOR &bull; WEST</text>
+                                    <text x="120" y="222" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="17" font-weight="600" class="fill-obsidian dark:fill-[#FAF7F2]">Royal Weapons</text>
+                                    <text x="120" y="244" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="17" font-weight="600" class="fill-obsidian dark:fill-[#FAF7F2]">&amp; Armory</text>
+                                    <text x="120" y="274" text-anchor="middle" font-size="11" class="fill-stone-500 dark:fill-stone-400">4 Artifacts &bull; Blades &amp; Armor</text>
+                                </g>
+
+                                <!-- EAST WING: Ancient Civilization Hall -->
+                                <g class="floor-wing" data-hall="ancient-civilization" tabindex="0" role="button" aria-label="Select Ancient Civilization Hall">
+                                    <rect class="wing-shape" x="462" y="148" width="196" height="164" rx="14"
+                                        fill="rgba(122, 46, 46, 0.06)" stroke="#9A9284" stroke-width="1.8"/>
+                                    <text x="560" y="194" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.2" fill="#7A2E2E" class="dark:fill-[#D47A7A]">GROUND FLOOR &bull; EAST</text>
+                                    <text x="560" y="222" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="17" font-weight="600" class="fill-obsidian dark:fill-[#FAF7F2]">Ancient</text>
+                                    <text x="560" y="244" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="17" font-weight="600" class="fill-obsidian dark:fill-[#FAF7F2]">Civilization Hall</text>
+                                    <text x="560" y="274" text-anchor="middle" font-size="11" class="fill-stone-500 dark:fill-stone-400">4 Artifacts &bull; Indus to Egypt</text>
+                                </g>
+
+                                <!-- CENTRAL ROTUNDA -->
+                                <g id="central-rotunda" class="cursor-pointer group" tabindex="0" role="button" aria-label="Central Rotunda — Show All Galleries">
+                                    <circle cx="340" cy="230" r="64" fill="rgba(181, 141, 61, 0.12)" stroke="#B58D3D" stroke-width="2" stroke-dasharray="5 3"/>
+                                    <circle cx="340" cy="230" r="50" class="fill-white dark:fill-vaultCard" stroke="#B58D3D" stroke-width="1.5"/>
+                                    <text x="340" y="224" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="13" font-weight="700" class="fill-obsidian dark:fill-[#FAF7F2]">Central</text>
+                                    <text x="340" y="241" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="13" font-weight="700" class="fill-obsidian dark:fill-[#FAF7F2]">Rotunda</text>
+                                    <text x="340" y="257" text-anchor="middle" font-size="8.5" font-weight="600" fill="#B58D3D">ALL GALLERIES</text>
+                                </g>
+
+                                <!-- Main Entrance Indicator -->
+                                <g transform="translate(46, 392)" class="text-stone-500 dark:text-stone-400">
+                                    <rect x="0" y="0" width="136" height="36" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="3 3"/>
+                                    <text x="68" y="15" text-anchor="middle" font-size="8.5" font-weight="700" letter-spacing="1" fill="currentColor">GRAND ENTRANCE</text>
+                                    <text x="68" y="28" text-anchor="middle" font-size="8.5" fill="currentColor">Elevators &amp; Audio Desk</text>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400 px-1">
+                            <span>Tip: Click the <strong>Central Rotunda</strong> anytime to reset to all 16 masterworks.</span>
+                            <span>Wheelchair Elevators &bull; Audio Loop Enabled</span>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Hall Overview Panel -->
+                    <div id="hall-overview-panel" class="lg:col-span-5 rounded-3xl bg-white dark:bg-vaultCard border border-stone-200/90 dark:border-stone-800 p-6 sm:p-8 shadow-editorial dark:shadow-editorialDark flex flex-col justify-between">
+                        <!-- Dynamically populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. ARTIFACT EXPLORER & REAL PHOTOGRAPH CARDS (16 WORKS)   -->
+        <!-- ========================================================= -->
+        <section id="artifact-explorer" class="py-16 sm:py-20 border-b border-stone-200/80 dark:border-stone-800/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                    <div>
+                        <span class="text-xs uppercase tracking-[0.22em] font-bold text-bronze">Archival Photography Collection</span>
+                        <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-2">Artifact Explorer</h2>
+                        <p class="text-sm sm:text-base text-stone-600 dark:text-stone-400 mt-2">
+                            Inspect 8 Indian Heritage and 8 Global Heritage masterworks with real archival photography, provenance records, and spoken audio guides.
+                        </p>
+                    </div>
+                    <div id="artifact-count-status" class="text-sm font-medium text-stone-600 dark:text-stone-400">
+                        Showing 16 of 16 artifacts
+                    </div>
+                </div>
+
+                <!-- Filter & Search Controls Bar -->
+                <div class="rounded-2xl bg-white dark:bg-vaultCard border border-stone-200/90 dark:border-stone-800 p-4 sm:p-5 shadow-sm mb-8 space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                        <!-- Search Input -->
+                        <div class="md:col-span-5 relative">
+                            <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                            <input id="artifact-search" type="text" placeholder="Search artifact, era, excavation site..."
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-alabaster dark:bg-[#151412] border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-bronze dark:focus:border-bronze-light transition-colors">
+                        </div>
+
+                        <!-- Region Filter Pills -->
+                        <div class="md:col-span-4 flex items-center gap-1.5 bg-alabaster dark:bg-[#151412] p-1 rounded-xl border border-stone-200 dark:border-stone-700">
+                            <button type="button" data-region="all" class="region-filter-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all">All</button>
+                            <button type="button" data-region="India" class="region-filter-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all">Indian Heritage</button>
+                            <button type="button" data-region="Foreign" class="region-filter-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all">Foreign Heritage</button>
+                        </div>
+
+                        <!-- Sort Dropdown -->
+                        <div class="md:col-span-3">
+                            <select id="artifact-sort" aria-label="Sort artifacts"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-alabaster dark:bg-[#151412] border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-bronze dark:focus:border-bronze-light">
+                                <option value="hall">Sort: By Gallery Hall</option>
+                                <option value="oldest">Chronological: Oldest First</option>
+                                <option value="newest">Chronological: Newest First</option>
+                                <option value="az">Name: A to Z</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Hall Filter Pills -->
+                    <div id="explorer-hall-pills" class="flex flex-wrap items-center gap-2 pt-1 border-t border-stone-100 dark:border-stone-800/80"></div>
+                </div>
+
+                <!-- Artifacts Grid -->
+                <div id="artifacts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+
+                <!-- Empty State -->
+                <div id="artifacts-empty" class="hidden text-center py-16 px-4 rounded-3xl bg-white dark:bg-vaultCard border border-dashed border-stone-300 dark:border-stone-700">
+                    <p class="font-serif text-xl font-semibold">No matching artifacts found</p>
+                    <p class="text-sm text-stone-500 dark:text-stone-400 mt-1">Try adjusting your search query, region filter, or gallery hall.</p>
+                    <button id="clear-filters-btn" type="button" class="mt-4 px-5 py-2.5 rounded-xl bg-obsidian dark:bg-bronze text-alabaster dark:text-obsidian text-xs font-semibold">
+                        Reset All Filters
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 3. INTERACTIVE 'MUSEUM SCAVENGER HUNT' QUIZ               -->
+        <!-- ========================================================= -->
+        <section id="scavenger-hunt" class="py-16 sm:py-20 border-b border-stone-200/80 dark:border-stone-800/80 bg-parchment/50 dark:bg-[#161513]">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+                    <div class="max-w-2xl">
+                        <span class="text-xs uppercase tracking-[0.22em] font-bold text-terracotta dark:text-terracotta-light">Interactive Student Challenge</span>
+                        <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-2">Museum Scavenger Hunt</h2>
+                        <p class="text-sm sm:text-base text-stone-600 dark:text-stone-400 mt-2">
+                            Identify 5 iconic Indian and global artifacts hidden across our four halls. Solve all 5 riddles to earn your <strong>Certified Museum Explorer</strong> status and unlock an extra <strong>10% Exhibition Pass promo code</strong>.
+                        </p>
+                    </div>
+
+                    <!-- Live Progress & Score Card -->
+                    <div class="w-full lg:w-80 p-5 rounded-2xl bg-white dark:bg-vaultCard border border-stone-200 dark:border-stone-800 shadow-sm">
+                        <div class="flex items-center justify-between text-xs font-semibold mb-2">
+                            <span class="uppercase tracking-wider text-stone-500 dark:text-stone-400">Discovery Progress</span>
+                            <span id="hunt-progress-text" class="text-bronze font-bold">0 / 5 Found</span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
+                            <div id="hunt-progress-bar" class="h-full bg-gradient-to-r from-bronze to-terracotta rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div class="mt-2.5 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+                            <span>Score: <strong id="hunt-score-text" class="text-obsidian dark:text-[#FAF7F2]">0 pts</strong></span>
+                            <button id="reset-hunt-btn" type="button" class="underline hover:text-bronze transition-colors">Restart Quiz</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Celebratory Unlock Banner -->
+                <div id="hunt-complete-banner" class="hidden mb-8 p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-obsidian via-[#2A251F] to-[#3B211E] text-[#FAF7F2] border border-bronze/60 shadow-editorialDark">
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                        <div class="flex items-start gap-4">
+                            <div class="w-14 h-14 rounded-2xl bg-bronze/20 border border-bronze flex items-center justify-center text-bronze-light shrink-0">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+                            </div>
+                            <div>
+                                <span class="text-xs uppercase tracking-[0.2em] font-bold text-bronze-light">Achievement Unlocked</span>
+                                <h3 class="font-serif text-2xl sm:text-3xl font-semibold mt-1">Certified Museum Explorer!</h3>
+                                <p class="text-sm text-stone-300 mt-1 max-w-xl">
+                                    Brilliant historical detective work! Apply promo code <strong class="text-bronze-light tracking-wider">EXPLORER10</strong> for an extra 10% off your Exhibition Day-Pass.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 shrink-0">
+                            <button id="copy-promo-btn" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold tracking-wider transition-colors">
+                                Copy EXPLORER10
+                            </button>
+                            <button id="apply-promo-shortcut-btn" type="button" class="px-5 py-2.5 rounded-xl bg-bronze hover:bg-bronze-light text-obsidian text-xs font-bold transition-colors">
+                                Apply to Day-Pass Booking &rarr;
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5 Scavenger Hunt Clue Cards -->
+                <div id="scavenger-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 4. EXHIBITION DAY-PASS BOOKING FORM & CONCESSIONS         -->
+        <!-- ========================================================= -->
+        <section id="book-pass" class="py-16 sm:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="max-w-2xl mb-10">
+                    <span class="text-xs uppercase tracking-[0.22em] font-bold text-bronze">Digital Admissions</span>
+                    <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-2">Exhibition Day-Pass Booking</h2>
+                    <p class="text-sm sm:text-base text-stone-600 dark:text-stone-400 mt-2">
+                        Reserve your gallery entry online. Student delegations automatically unlock tiered <strong>Student Group Concession</strong> discounts (20% for 5–14, 30% for 15–29, and 40% for 30+ students).
+                    </p>
+                </div>
+
+                <form id="booking-form" novalidate class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    <!-- Left Column -->
+                    <div class="lg:col-span-7 space-y-6">
+                        <!-- Step 1: Visitor & Schedule -->
+                        <div class="rounded-3xl bg-white dark:bg-vaultCard border border-stone-200/90 dark:border-stone-800 p-6 sm:p-7 shadow-editorial dark:shadow-editorialDark">
+                            <h3 class="font-serif text-xl font-semibold mb-5 flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-full bg-bronze/15 text-bronze text-xs font-sans font-bold flex items-center justify-center">1</span>
+                                Visitor Details &amp; Visit Schedule
+                            </h3>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="visitor-name" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">Full Name *</label>
+                                    <input id="visitor-name" type="text" required placeholder="e.g., Aarav Sharma"
+                                        class="w-full px-4 py-2.5 rounded-xl bg-alabaster dark:bg-[#151412] border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-bronze">
+                                </div>
+                                <div>
+                                    <label for="visitor-email" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">Email Address *</label>
+                                    <input id="visitor-email" type="email" required placeholder="e.g., aarav@example.edu"
+                                        class="w-full px-4 py-2.5 rounded-xl bg-alabaster dark:bg-[#151412] border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-bronze">
+                                </div>
+                                <div>
+                                    <label for="visit-date" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">Visit Date *</label>
+                                    <input id="visit-date" type="date" required
+                                        class="w-full px-4 py-2.5 rounded-xl bg-alabaster dark:bg-[#151412] border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-bronze">
+                                </div>
+                                <div>
+                                    <label for="time-slot" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">Entry Time Slot *</label>
+                                    <select id="time-slot" class="w-full px-4 py-2.5 rounded-xl bg-alabaster dark:bg-[#151412] border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-bronze">
+                                        <option value="Morning (9:30 AM – 12:30 PM)">Morning (9:30 AM – 12:30 PM)</option>
+                                        <option value="Midday (1:00 PM – 4:00 PM)">Midday (1:00 PM – 4:00 PM)</option>
+                                        <option value="Afternoon (3:30 PM – 6:30 PM)">Afternoon (3:30 PM – 6:30 PM)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Visitor Category Counters & Student Group Concession -->
+                        <div class="rounded-3xl bg-white dark:bg-vaultCard border border-stone-200/90 dark:border-stone-800 p-6 sm:p-7 shadow-editorial dark:shadow-editorialDark">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                                <h3 class="font-serif text-xl font-semibold flex items-center gap-2.5">
+                                    <span class="w-7 h-7 rounded-full bg-bronze/15 text-bronze text-xs font-sans font-bold flex items-center justify-center">2</span>
+                                    Select Visitors &amp; Concessions
+                                </h3>
+                                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-terracotta/10 text-terracotta dark:text-terracotta-light">
+                                    Students: 5+ (20%) &bull; 15+ (30%) &bull; 30+ (40%)
+                                </span>
+                            </div>
+
+                            <div class="space-y-3.5">
+                                <!-- Adults -->
+                                <div class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-alabaster dark:bg-[#151412] border border-stone-200/80 dark:border-stone-800">
+                                    <div>
+                                        <div class="font-semibold text-sm">Adults</div>
+                                        <div class="text-xs text-stone-500 dark:text-stone-400">General admission to all 4 curated halls</div>
+                                        <div class="text-sm font-bold text-bronze mt-0.5">&#8377;450 <span class="text-xs font-normal text-stone-400">/ visitor</span></div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" data-ticket="adult" data-delta="-1" class="ticket-step-btn w-9 h-9 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-vaultCard font-bold hover:border-bronze transition-colors">-</button>
+                                        <span id="qty-adult" class="w-8 text-center font-bold text-sm">1</span>
+                                        <button type="button" data-ticket="adult" data-delta="1" class="ticket-step-btn w-9 h-9 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-vaultCard font-bold hover:border-bronze transition-colors">+</button>
+                                    </div>
+                                </div>
+
+                                <!-- Students (with automatic tiered Group Concession) -->
+                                <div class="p-4 rounded-2xl bg-alabaster dark:bg-[#151412] border border-bronze/45">
+                                    <div class="flex items-center justify-between gap-4">
+                                        <div>
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="font-semibold text-sm">Students (Valid ID)</span>
+                                                <span id="student-tier-pill" class="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-stone-200 dark:bg-stone-800 text-stone-600 dark:text-stone-300">Add 5+ for 20% Off</span>
+                                            </div>
+                                            <div class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Base &#8377;200/student &bull; Automatic group discounts apply at 5+, 15+, and 30+</div>
+                                            <div class="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                                                Quick group:
+                                                <button type="button" data-set-students="5" class="student-preset-btn underline text-bronze font-semibold mx-1">5</button>
+                                                <button type="button" data-set-students="15" class="student-preset-btn underline text-bronze font-semibold mx-1">15</button>
+                                                <button type="button" data-set-students="30" class="student-preset-btn underline text-bronze font-semibold mx-1">30</button>
+                                                <button type="button" data-set-students="0" class="student-preset-btn underline text-stone-400 mx-1">Clear</button>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <button type="button" data-ticket="student" data-delta="-1" class="ticket-step-btn w-9 h-9 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-vaultCard font-bold hover:border-bronze transition-colors">-</button>
+                                            <span id="qty-student" class="w-8 text-center font-bold text-sm">0</span>
+                                            <button type="button" data-ticket="student" data-delta="1" class="ticket-step-btn w-9 h-9 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-vaultCard font-bold hover:border-bronze transition-colors">+</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Seniors -->
+                                <div class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-alabaster dark:bg-[#151412] border border-stone-200/80 dark:border-stone-800">
+                                    <div>
+                                        <div class="font-semibold text-sm">Senior Citizens (60+)</div>
+                                        <div class="text-xs text-stone-500 dark:text-stone-400">Priority seating &amp; elevator access included</div>
+                                        <div class="text-sm font-bold text-bronze mt-0.5">&#8377;250 <span class="text-xs font-normal text-stone-400">/ visitor</span></div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" data-ticket="senior" data-delta="-1" class="ticket-step-btn w-9 h-9 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-vaultCard font-bold hover:border-bronze transition-colors">-</button>
+                                        <span id="qty-senior" class="w-8 text-center font-bold text-sm">0</span>
+                                        <button type="button" data-ticket="senior" data-delta="1" class="ticket-step-btn w-9 h-9 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-vaultCard font-bold hover:border-bronze transition-colors">+</button>
+                                    </div>
+                                </div>
+
+                                <!-- Children under 6 -->
+                                <div class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-alabaster dark:bg-[#151412] border border-stone-200/80 dark:border-stone-800">
+                                    <div>
+                                        <div class="font-semibold text-sm">Children (Under 6 Years)</div>
+                                        <div class="text-xs text-stone-500 dark:text-stone-400">Complimentary museum admission with adult</div>
+                                        <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">Free</div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" data-ticket="child" data-delta="-1" class="ticket-step-btn w-9 h-9 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-vaultCard font-bold hover:border-bronze transition-colors">-</button>
+                                        <span id="qty-child" class="w-8 text-center font-bold text-sm">0</span>
+                                        <button type="button" data-ticket="child" data-delta="1" class="ticket-step-btn w-9 h-9 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-vaultCard font-bold hover:border-bronze transition-colors">+</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Dynamic Institution Verification Field (when 5+ students selected) -->
+                            <div id="institution-wrapper" class="hidden mt-4 p-4 rounded-2xl bg-terracotta/5 dark:bg-terracotta/15 border border-terracotta/30">
+                                <label for="institution-name" class="block text-xs font-semibold uppercase tracking-wider text-terracotta dark:text-terracotta-light mb-1.5">
+                                    Institution / School / College Verification *
+                                </label>
+                                <input id="institution-name" type="text" placeholder="e.g., St. Stephen's College, Delhi"
+                                    class="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#151412] border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-terracotta">
+                                <p class="text-[11px] text-stone-500 dark:text-stone-400 mt-1.5">Required to activate your Student Group Concession (5+ students) at the Rotunda Gate.</p>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Optional Add-ons -->
+                        <div class="rounded-3xl bg-white dark:bg-vaultCard border border-stone-200/90 dark:border-stone-800 p-6 sm:p-7 shadow-editorial dark:shadow-editorialDark">
+                            <h3 class="font-serif text-xl font-semibold mb-4 flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-full bg-bronze/15 text-bronze text-xs font-sans font-bold flex items-center justify-center">3</span>
+                                Optional Exhibition Add-ons
+                            </h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                                <label class="flex items-start gap-3 p-4 rounded-2xl bg-alabaster dark:bg-[#151412] border border-stone-200 dark:border-stone-800 cursor-pointer hover:border-bronze transition-colors">
+                                    <input id="addon-audio" type="checkbox" class="mt-1 w-4 h-4 accent-[#B58D3D] rounded">
+                                    <div>
+                                        <div class="font-semibold text-sm">Audio Guide Headset</div>
+                                        <div class="text-xs text-stone-500 dark:text-stone-400">Multilingual commentary</div>
+                                        <div class="text-xs font-bold text-bronze mt-1">+&#8377;100 / paid guest</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-3 p-4 rounded-2xl bg-alabaster dark:bg-[#151412] border border-stone-200 dark:border-stone-800 cursor-pointer hover:border-bronze transition-colors">
+                                    <input id="addon-curator" type="checkbox" class="mt-1 w-4 h-4 accent-[#B58D3D] rounded">
+                                    <div>
+                                        <div class="font-semibold text-sm">Guided Curator Tour</div>
+                                        <div class="text-xs text-stone-500 dark:text-stone-400">60-min historian walk</div>
+                                        <div class="text-xs font-bold text-bronze mt-1">+&#8377;250 / paid guest</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-3 p-4 rounded-2xl bg-alabaster dark:bg-[#151412] border border-stone-200 dark:border-stone-800 cursor-pointer hover:border-bronze transition-colors">
+                                    <input id="addon-catalogue" type="checkbox" class="mt-1 w-4 h-4 accent-[#B58D3D] rounded">
+                                    <div>
+                                        <div class="font-semibold text-sm">Exhibition Catalogue</div>
+                                        <div class="text-xs text-stone-500 dark:text-stone-400">Hardcover color edition</div>
+                                        <div class="text-xs font-bold text-bronze mt-1">+&#8377;350 / booking</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Sticky Live Fare Summary -->
+                    <div class="lg:col-span-5 lg:sticky lg:top-28">
+                        <div class="rounded-3xl bg-white dark:bg-vaultCard border border-stone-200/90 dark:border-stone-800 p-6 sm:p-7 shadow-editorial dark:shadow-editorialDark">
+                            <h3 class="font-serif text-2xl font-semibold pb-4 border-b border-stone-200 dark:border-stone-800">Fare Summary</h3>
+
+                            <!-- Itemized Lines -->
+                            <div id="summary-lines" class="py-4 space-y-2.5 text-sm border-b border-stone-200 dark:border-stone-800"></div>
+
+                            <!-- Promo Code Box -->
+                            <div class="py-4 border-b border-stone-200 dark:border-stone-800">
+                                <label for="promo-input" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-2">Promo Code (Unlock via Scavenger Hunt)</label>
+                                <div class="flex gap-2">
+                                    <input id="promo-input" type="text" placeholder="Enter EXPLORER10"
+                                        class="flex-1 px-3.5 py-2 rounded-xl bg-alabaster dark:bg-[#151412] border border-stone-200 dark:border-stone-700 text-sm uppercase tracking-wider focus:outline-none focus:border-bronze">
+                                    <button id="apply-promo-btn" type="button" class="px-4 py-2 rounded-xl bg-obsidian dark:bg-bronze text-alabaster dark:text-obsidian text-xs font-bold hover:opacity-90 transition-opacity">
+                                        Apply
+                                    </button>
+                                </div>
+                                <p id="promo-feedback" class="text-xs mt-1.5 hidden"></p>
+                            </div>
+
+                            <!-- Discounts & Final Payable -->
+                            <div class="py-4 space-y-2">
+                                <div id="summary-group-savings" class="hidden flex items-center justify-between text-xs font-semibold text-terracotta dark:text-terracotta-light bg-terracotta/10 px-3 py-2 rounded-xl">
+                                    <span id="summary-group-label">Student Group Concession</span>
+                                    <span id="summary-group-amount">-&#8377;0</span>
+                                </div>
+                                <div id="summary-promo-savings" class="hidden flex items-center justify-between text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-3 py-2 rounded-xl">
+                                    <span>Scavenger Hunt Promo (10%)</span>
+                                    <span id="summary-promo-amount">-&#8377;0</span>
+                                </div>
+
+                                <div class="flex items-baseline justify-between pt-3">
+                                    <div>
+                                        <span class="text-sm font-semibold text-stone-600 dark:text-stone-300">Total Payable</span>
+                                        <span id="summary-visitor-count" class="block text-xs text-stone-400">1 Visitor</span>
+                                    </div>
+                                    <span id="summary-total" class="font-serif text-3xl font-bold text-obsidian dark:text-[#FAF7F2]">&#8377;450</span>
+                                </div>
+                            </div>
+
+                            <!-- Inline Validation Message -->
+                            <div id="booking-error" class="hidden mb-4 p-3 rounded-xl bg-terracotta/10 border border-terracotta/30 text-xs font-medium text-terracotta dark:text-terracotta-light"></div>
+
+                            <!-- Submit CTA -->
+                            <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-obsidian dark:bg-bronze text-alabaster dark:text-obsidian font-semibold text-sm hover:opacity-90 transition-all shadow-md flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+                                <span>Generate Digital Exhibition Pass</span>
+                            </button>
+                            <p class="text-[11px] text-center text-stone-400 mt-3">Instant QR pass generation &bull; Free rescheduling up to 24 hrs prior</p>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- FOOTER                                                    -->
+    <!-- ========================================================= -->
+    <footer class="border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-vaultCard py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400">
+            <div class="flex items-center gap-2.5">
+                <span class="font-serif text-base font-semibold text-obsidian dark:text-[#FAF7F2]">Aurelia Historical City Museum</span>
+                <span>&bull;</span>
+                <span>Heritage Circle, Civic Cultural District</span>
+            </div>
+            <div>Archival Photography via Wikimedia Commons &bull; Open Daily 9:30 AM – 6:30 PM IST</div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- ARTIFACT MUSEUM PLACARD MODAL                             -->
+    <!-- ========================================================= -->
+    <div id="artifact-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-obsidian/75 backdrop-blur-sm">
+        <div class="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl bg-alabaster dark:bg-vaultCard border border-stone-200 dark:border-stone-700 shadow-2xl">
+            <button id="close-artifact-modal" type="button" aria-label="Close placard modal"
+                class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-white/95 dark:bg-obsidian/90 border border-stone-200 dark:border-stone-700 flex items-center justify-center hover:border-bronze transition-colors shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+            <div id="artifact-modal-body" class="p-6 sm:p-8"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- FULL-SCREEN PHOTO LIGHTBOX PREVIEW                        -->
+    <!-- ========================================================= -->
+    <div id="photo-lightbox" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 sm:p-8 bg-black/92 backdrop-blur-md">
+        <button id="close-lightbox-btn" type="button" aria-label="Close full-screen photo"
+            class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <div class="max-w-5xl max-h-[88vh] flex flex-col items-center">
+            <img id="lightbox-img" src="" alt="" referrerpolicy="no-referrer" class="max-h-[78vh] max-w-full object-contain rounded-2xl shadow-2xl border border-white/15">
+            <div id="lightbox-caption" class="mt-4 text-center text-sm text-stone-200 font-serif"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- DIGITAL EXHIBITION DAY-PASS MODAL (PRINTABLE)             -->
+    <!-- ========================================================= -->
+    <div id="pass-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-obsidian/75 backdrop-blur-sm">
+        <div class="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl bg-alabaster dark:bg-vaultCard border border-bronze/50 shadow-2xl p-5 sm:p-7">
+            <div id="printable-pass" class="rounded-2xl bg-white dark:bg-[#171614] border-2 border-bronze/60 p-6 sm:p-8 relative overflow-hidden"></div>
+
+            <div class="no-print mt-5 flex flex-wrap items-center justify-end gap-3">
+                <button id="close-pass-modal" type="button" class="px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold hover:border-bronze transition-colors">
+                    Close
+                </button>
+                <button id="print-pass-btn" type="button" class="px-5 py-2.5 rounded-xl bg-obsidian dark:bg-bronze text-alabaster dark:text-obsidian text-xs font-bold flex items-center gap-2 hover:opacity-90 transition-opacity">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <span>Print / Save Pass</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- "MY CURATED TOUR" SLIDE-OUT DRAWER                        -->
+    <!-- ========================================================= -->
+    <div id="tour-drawer-backdrop" class="fixed inset-0 z-50 hidden bg-obsidian/60 backdrop-blur-xs transition-opacity"></div>
+    <aside id="tour-drawer" aria-label="My Curated Tour"
+        class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-alabaster dark:bg-vaultCard border-l border-stone-200 dark:border-stone-800 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-6 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
+            <div>
+                <span class="text-[10px] uppercase tracking-[0.2em] font-bold text-bronze">Personal Itinerary</span>
+                <h3 class="font-serif text-2xl font-semibold">My Curated Tour</h3>
+            </div>
+            <button id="close-tour-btn" type="button" aria-label="Close tour drawer"
+                class="w-9 h-9 rounded-full border border-stone-300 dark:border-stone-700 flex items-center justify-center hover:border-bronze">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Tour Duration Summary -->
+        <div class="px-6 py-4 bg-parchment/70 dark:bg-[#151412] border-b border-stone-200 dark:border-stone-800 flex items-center justify-between text-xs">
+            <div>
+                <span class="text-stone-500 dark:text-stone-400">Estimated Viewing Time:</span>
+                <strong id="tour-duration" class="ml-1 text-obsidian dark:text-[#FAF7F2]">0 mins</strong>
+            </div>
+            <button id="clear-tour-btn" type="button" class="text-terracotta dark:text-terracotta-light font-semibold hover:underline">Clear All</button>
+        </div>
+
+        <!-- Bookmarked Artifacts List -->
+        <div id="tour-drawer-list" class="flex-1 overflow-y-auto p-6 space-y-3"></div>
+
+        <div class="p-5 border-t border-stone-200 dark:border-stone-800">
+            <a href="#book-pass" id="tour-book-cta" class="block w-full text-center py-3 rounded-xl bg-obsidian dark:bg-bronze text-alabaster dark:text-obsidian font-semibold text-sm hover:opacity-90 transition-opacity">
+                Book Exhibition Day-Pass
+            </a>
+        </div>
+    </aside>
+
+    <!-- ========================================================= -->
+    <!-- TOAST NOTIFICATION CONTAINER                              -->
+    <!-- ========================================================= -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION JAVASCRIPT                                    -->
+    <!-- ========================================================= -->
+    <script>
+        /* =====================================================================
+           1. CURATED MUSEUM DATA (4 HALLS, 16 REAL-PHOTO ARTIFACTS, 5 CLUES)
+           ===================================================================== */
+        const HALLS = {
+            'all': {
+                id: 'all',
+                name: 'All Museum Galleries',
+                shortName: 'All Galleries',
+                floor: 'Ground & Upper Levels',
+                wing: 'Central Rotunda & 4 Interconnected Wings',
+                count: 16,
+                suggestedTime: '2.5 – 3 Hours',
+                eraSpan: '150 Million Years Ago – 18th Century CE',
+                highlightId: 'chola-nataraja',
+                curatorNote: 'Aurelia’s permanent collection places Indian masterpieces in direct dialogue with global antiquities—spanning Indus bronzes, Pharaonic gold, Mughal weaponry, Gothic plate armor, and prehistoric fossils.'
+            },
+            'ancient-civilization': {
+                id: 'ancient-civilization',
+                name: 'Ancient Civilization Hall',
+                shortName: 'Ancient Civilization',
+                floor: 'Ground Floor',
+                wing: 'East Wing',
+                count: 4,
+                suggestedTime: '45 Minutes',
+                eraSpan: 'c. 2500 BCE – 196 BCE',
+                highlightId: 'dancing-girl',
+                curatorNote: 'Witness the dawn of urban craftsmanship, imperial edicts, and monumental scripts across the Indus Valley, Mauryan Sarnath, and Ptolemaic & New Kingdom Egypt.'
+            },
+            'royal-weapons': {
+                id: 'royal-weapons',
+                name: 'Royal Weapons & Armory',
+                shortName: 'Royal Weapons',
+                floor: 'Ground Floor',
+                wing: 'West Wing',
+                count: 4,
+                suggestedTime: '40 Minutes',
+                eraSpan: 'c. 1485 CE – 18th Century CE',
+                highlightId: 'aurangzeb-khanjar',
+                curatorNote: 'Explore royal court metallurgy and ceremonial armor—comparing North Indian wootz steel and Mughal jade daggers with Japanese samurai Ō-yoroi and Augsburg Gothic steel plate.'
+            },
+            'medieval-art': {
+                id: 'medieval-art',
+                name: 'Medieval Art',
+                shortName: 'Medieval Art',
+                floor: 'Upper Level',
+                wing: 'North Wing',
+                count: 4,
+                suggestedTime: '50 Minutes',
+                eraSpan: 'c. 715 CE – 17th Century CE',
+                highlightId: 'chola-nataraja',
+                curatorNote: 'Experience sacred bronze casting, Mughal imperial portraiture, Northumbrian insular calligraphy, and cobalt-blue Ming porcelain united by luminous mastery of pigment and form.'
+            },
+            'natural-history': {
+                id: 'natural-history',
+                name: 'Natural History',
+                shortName: 'Natural History',
+                floor: 'Upper Level',
+                wing: 'South Wing',
+                count: 4,
+                suggestedTime: '45 Minutes',
+                eraSpan: '150 Million Years Ago – Pleistocene',
+                highlightId: 'archaeopteryx-berlin',
+                curatorNote: 'Journey across deep geological time through Siwalik giant giraffids, Himalayan Spiti marine ammonites, Montana’s apex Tyrannosaurus rex, and Bavaria’s feathered Archaeopteryx.'
+            }
+        };
+
+        const ARTIFACTS = [
+            // --- ANCIENT CIVILIZATION HALL (4) ---
+            {
+                id: 'dancing-girl',
+                accession: 'AUR-AC-001',
+                name: 'Dancing Girl of Mohenjo-daro',
+                hall: 'ancient-civilization',
+                region: 'India',
+                regionLabel: 'Indian Heritage',
+                era: 'c. 2500 BCE — Indus Valley Bronze Statuette',
+                yearNumeric: -2500,
+                site: 'Mohenjo-daro, Sindh / Indus Basin',
+                medium: 'Lost-wax cast copper-tin bronze',
+                dimensions: 'Height 10.5 cm × Width 5.0 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dancing_girl_of_Mohenjo-daro.jpg?width=800',
+                summary: 'Iconic Harappan bronze figurine poised with effortless confidence, wearing 24 stacked bangles on her left arm.',
+                context: 'Unearthed in 1926 in the HR Area of Mohenjo-daro, this diminutive statuette reveals extraordinary anatomical sensitivity and early mastery of cire-perdue (lost-wax) bronze casting in the Indus Valley Civilization.',
+                insight: 'Notice how her right hand rests casually on her hip while her left arm is draped in spiral bangles—archaeologists view her poised stance as evidence of sophisticated urban leisure and personal adornment over 4,500 years ago.'
+            },
+            {
+                id: 'lion-capital',
+                accession: 'AUR-AC-002',
+                name: 'Lion Capital of Ashoka',
+                hall: 'ancient-civilization',
+                region: 'India',
+                regionLabel: 'Indian Heritage',
+                era: '3rd Century BCE — Mauryan Polished Sandstone',
+                yearNumeric: -250,
+                site: 'Sarnath, Uttar Pradesh',
+                medium: 'Monolithic Chunar sandstone with Mauryan mirror polish',
+                dimensions: 'Height 215 cm × Diameter 86 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Lion_capital_of_Ashoka,_Sarnath.jpg?width=800',
+                summary: 'Four Asiatic lions standing back-to-back atop a sculpted abacus bearing the 24-spoke Dharma Chakra.',
+                context: 'Erected by Emperor Ashoka around 250 BCE to commemorate the Buddha’s first sermon at Sarnath, the Lion Capital represents the zenith of Mauryan imperial sculpture and was adopted as the National Emblem of India in 1950.',
+                insight: 'Carved from a single block of buff Chunar sandstone, the surface retains a vitreous, mirror-like Mauryan polish achieved through painstaking abrasive burnishing that has survived more than two millennia.'
+            },
+            {
+                id: 'rosetta-stone',
+                accession: 'AUR-AC-003',
+                name: 'The Rosetta Stone',
+                hall: 'ancient-civilization',
+                region: 'Foreign',
+                regionLabel: 'Global Heritage — Egypt',
+                era: '196 BCE — Ptolemaic Granodiorite Stele',
+                yearNumeric: -196,
+                site: 'Rashid / Fort Julien, Nile Delta',
+                medium: 'Inscribed dark grey-pink granodiorite',
+                dimensions: 'Height 112.3 cm × Width 75.7 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Rosetta_Stone_BW.jpeg?width=800',
+                summary: 'Trilingual royal decree inscribed in Egyptian hieroglyphs, Demotic script, and Ancient Greek.',
+                context: 'Issued in Memphis in 196 BCE on behalf of King Ptolemy V, this granodiorite stele became the linguistic key that enabled Jean-François Champollion to decipher Egyptian hieroglyphs in 1822.',
+                insight: 'Because Ancient Greek was well understood by scholars, comparing repeated royal cartouches across the three stacked scripts unlocked three thousand years of previously unreadable Pharaonic literature.'
+            },
+            {
+                id: 'tutankhamun-mask',
+                accession: 'AUR-AC-004',
+                name: 'Funerary Mask of Tutankhamun',
+                hall: 'ancient-civilization',
+                region: 'Foreign',
+                regionLabel: 'Global Heritage — Egypt',
+                era: '14th Century BCE — 18th Dynasty Gold & Lapis Lazuli',
+                yearNumeric: -1323,
+                site: 'Valley of the Kings, Luxor',
+                medium: 'Solid beaten gold inlaid with lapis lazuli, quartz & obsidian',
+                dimensions: 'Height 54 cm × Weight 10.23 kg',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tutankhamun_Mask.JPG?width=800',
+                summary: 'Radiant solid-gold funerary mask of the young 18th Dynasty pharaoh inlaid with blue glass and lapis lazuli.',
+                context: 'Discovered by Howard Carter in Tomb KV62 in 1925, the mask rested directly over the shoulders of King Tutankhamun’s mummy, bearing protective spells from the Book of the Dead engraved across its back.',
+                insight: 'The royal nemes headcloth is striped with deep-blue glass imitating precious Afghan lapis lazuli, while the vulture (Nekhbet) and cobra (Wadjet) on the brow signify sovereignty over Upper and Lower Egypt.'
+            },
+
+            // --- ROYAL WEAPONS & ARMORY (4) ---
+            {
+                id: 'indian-katar',
+                accession: 'AUR-RW-005',
+                name: 'Northern Indian Katar Push Dagger',
+                hall: 'royal-weapons',
+                region: 'India',
+                regionLabel: 'Indian Heritage',
+                era: '18th Century — Forged Wootz Steel & Gold Koftgari',
+                yearNumeric: 1750,
+                site: 'Royal Armory, Northern India',
+                medium: 'Pattern-welded wootz steel with gold koftgari damascening',
+                dimensions: 'Length 42.5 cm × Blade Width 7.2 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Katar_push_dagger,_northern_India,_1700s_-_Higgins_Armory_Museum_-_DSC05597.jpg?width=800',
+                summary: 'Distinctive H-shaped horizontal-grip push dagger with reinforced armor-piercing tip and gilded side guards.',
+                context: 'Unique to the Indian subcontinent, the katar aligns the blade directly with the wielder’s forearm, transferring full thrusting power into a thickened point capable of parting riveted chainmail.',
+                insight: 'Beyond its martial effectiveness, noblemen wore gold-inlaid katars at royal durbars as badges of rank and valor, often commissioning delicate floral koftgari along the twin crossbar grips.'
+            },
+            {
+                id: 'aurangzeb-khanjar',
+                accession: 'AUR-RW-006',
+                name: 'Imperial Jade-Hilted Khanjar of Aurangzeb',
+                hall: 'royal-weapons',
+                region: 'India',
+                regionLabel: 'Indian Heritage',
+                era: '17th Century — Mughal Nephrite Jade & Gold-Inlaid Steel',
+                yearNumeric: 1665,
+                site: 'Imperial Karkhana, Delhi',
+                medium: 'Carved white nephrite jade hilt, watered steel blade & gold inlay',
+                dimensions: 'Length 36.2 cm (with velvet-wrapped sheath)',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dagger_(khanjar)_of_Emperor_Aurangzeb_(reigned_1658-1707)_and_sheath_LACMA_M.76.2.7a-b_(5_of_9).jpg?width=800',
+                summary: 'Ceremonial Mughal curved dagger bearing an imperial cartouche of Emperor Aurangzeb and a sculpted horse-head jade hilt.',
+                context: 'Produced inside the imperial workshops (karkhanas) of Delhi, this khanjar exemplifies Mughal courtly opulence, pairing a razor-sharp recurved blade with luminous Khotan nephrite jade.',
+                insight: 'Mughal patrons prized pale nephrite jade not only for its silky coolness in the palm, but also for the courtly belief that jade talismans safeguarded rulers from poison and misfortune.'
+            },
+            {
+                id: 'samurai-oyoroi',
+                accession: 'AUR-RW-007',
+                name: 'Samurai Ō-Yoroi Ceremonial Armor',
+                hall: 'royal-weapons',
+                region: 'Foreign',
+                regionLabel: 'Global Heritage — Japan',
+                era: '15th–17th Century — Lacquered Iron & Silk Lacing',
+                yearNumeric: 1580,
+                site: 'Kyoto / Edo Shogunate',
+                medium: 'Black-lacquered iron scales (kozane), silk odoshi lacing & gilt copper',
+                dimensions: 'Mounted Height 162 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Samurai_o-yoroi.jpg?width=800',
+                summary: 'Complete box-cuirass samurai armor laced with vibrant silk cords and crowned by a crested kabuto helmet.',
+                context: 'Originally engineered for mounted aristocratic archers, the Ō-yoroi ("great armor") uses hundreds of overlapping lacquered iron and rawhide scales bound with silk cords to absorb arrows while allowing fluid movement.',
+                insight: 'During the peaceful Edo period, master armorers elevated traditional Ō-yoroi suits into sumptuous family heirlooms worn during shogunal processions and ceremonial audiences.'
+            },
+            {
+                id: 'maximilian-armor',
+                accession: 'AUR-RW-008',
+                name: 'Gothic Plate Armor of Maximilian I',
+                hall: 'royal-weapons',
+                region: 'Foreign',
+                regionLabel: 'Global Heritage — Austria',
+                era: 'c. 1485 — Fluted Tempered Steel by Lorenz Helmschmied',
+                yearNumeric: 1485,
+                site: 'Augsburg / Vienna',
+                medium: 'Tempered low-carbon steel with brass trim & etched borders',
+                dimensions: 'Height 179 cm × Weight 24.5 kg',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/HJRK_A_60_-_Plate_armor_of_Maximilian_I,_c._1485.jpg?width=800',
+                summary: 'Sculptural late-Gothic field harness featuring radiating structural fluting and articulated gauntlets.',
+                context: 'Forged in Augsburg by master armorer Lorenz Helmschmied for the future Holy Roman Emperor Maximilian I, this harness represents the pinnacle of European late-medieval metallurgy and anatomical tailoring.',
+                insight: 'The crisp parallel ridges (fluting) were not merely decorative—like corrugated metal, they dramatically increased structural rigidity while keeping the steel thin enough for agile combat.'
+            },
+
+            // --- MEDIEVAL ART (4) ---
+            {
+                id: 'chola-nataraja',
+                accession: 'AUR-MA-009',
+                name: 'Chola Bronze Shiva Nataraja',
+                hall: 'medieval-art',
+                region: 'India',
+                regionLabel: 'Indian Heritage',
+                era: '12th Century Bronze Sculpture — Lost-Wax Cast Bronze',
+                yearNumeric: 1150,
+                site: 'Thanjavur / Tamil Nadu',
+                medium: 'Solid panchaloha (five-metal bronze alloy)',
+                dimensions: 'Height 96 cm × Width 82 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Nataraja._Bronze_statue_from_12th_Century,_CE,_Tamil_Nadu.jpg?width=800',
+                summary: 'Sublime Chola masterpiece depicting Shiva’s cosmic dance of creation and renewal within a flaming aureole.',
+                context: 'Cast by master sthapatis of the Chola Empire in Tamil Nadu, this 12th-century bronze embodies cosmic rhythm: the upper right hand sounds the drum of creation (damaru), the upper left bears the fire of dissolution, and the raised foot promises liberation.',
+                insight: 'Because each Chola bronze was cast using a single-use clay mold broken upon cooling, no two Nataraja sculptures are identical—making every surviving temple bronze an irreproducible original.'
+            },
+            {
+                id: 'shah-jahan-portrait',
+                accession: 'AUR-MA-010',
+                name: 'Imperial Portrait of Emperor Shah Jahan',
+                hall: 'medieval-art',
+                region: 'India',
+                regionLabel: 'Indian Heritage',
+                era: '17th Century — Mughal Opaque Watercolor & Gold on Paper',
+                yearNumeric: 1630,
+                site: 'Agra / Delhi Imperial Atelier',
+                medium: 'Mineral pigments, shell gold & burnished paper',
+                dimensions: 'Height 38.6 cm × Width 26.2 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Mughal_Emperor_Shahjahan_-_Google_Art_Project.jpg?width=800',
+                summary: 'Luminous Mughal miniature portraying the fifth emperor in regal profile adorned with emerald necklaces and a golden halo.',
+                context: 'Painted in the royal atelier of Agra during the golden age of Mughal manuscript painting, this portrait balances acute naturalism with imperial symbolism, framing Shah Jahan in radiant solar gold.',
+                insight: 'Court painters used brushes made from a single squirrel hair to render individual beard strands, translucent muslin folds, and microscopic floral embroidery.'
+            },
+            {
+                id: 'lindisfarne-gospels',
+                accession: 'AUR-MA-011',
+                name: 'Lindisfarne Gospels — Folio 139r',
+                hall: 'medieval-art',
+                region: 'Foreign',
+                regionLabel: 'Global Heritage — England',
+                era: 'c. 715 CE — Insular Illuminated Manuscript on Vellum',
+                yearNumeric: 715,
+                site: 'Lindisfarne Priory, Northumbria',
+                medium: 'Iron-gall ink & mineral pigments on calfskin vellum',
+                dimensions: 'Height 34.0 cm × Width 24.8 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Lindisfarne_Gospels_folio_139r.jpg?width=800',
+                summary: 'Intricately interlaced Insular manuscript page blending Celtic spiral geometry with Anglo-Saxon animal ornament.',
+                context: 'Created on the tidal island of Lindisfarne off the coast of Northumbria around 715 CE, this celebrated illuminated folio demonstrates astonishing geometric precision achieved with compasses, rulers, and natural pigments.',
+                insight: 'Look closely at the densely woven knotwork: hundreds of stylized birds and beasts intertwine seamlessly in unbroken ribbons without a single visible correction.'
+            },
+            {
+                id: 'ming-dragon-vase',
+                accession: 'AUR-MA-012',
+                name: 'Ming Dynasty Cobalt-Blue Dragon Vase',
+                hall: 'medieval-art',
+                region: 'Foreign',
+                regionLabel: 'Global Heritage — China',
+                era: '15th Century — Jingdezhen Underglaze Porcelain',
+                yearNumeric: 1430,
+                site: 'Jingdezhen Imperial Kilns',
+                medium: 'High-fired kaolin porcelain with imported cobalt oxide glaze',
+                dimensions: 'Height 48.5 cm × Diameter 32.0 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ming_dynasty_blue_and_white_dragon_vase,_PDF_669,_British_Museum_01.jpg?width=800',
+                summary: 'Imperial Ming porcelain vessel painted with a striding five-clawed dragon soaring amid stylized clouds.',
+                context: 'Fired at over 1,300°C in the imperial kilns of Jingdezhen, this porcelain vase reflects the maritime Silk Road exchange—combining prized Persian cobalt pigment ("Mohammedan blue") with Chinese ceramic mastery.',
+                insight: 'The five-clawed dragon motif was strictly reserved for the Emperor’s household, symbolizing celestial authority, benevolent rain, and cosmic harmony.'
+            },
+
+            // --- NATURAL HISTORY (4) ---
+            {
+                id: 'sivatherium-skull',
+                accession: 'AUR-NH-013',
+                name: 'Siwalik Sivatherium giganteum Skull',
+                hall: 'natural-history',
+                region: 'India',
+                regionLabel: 'Indian Heritage',
+                era: 'Pliocene–Pleistocene Epoch — Extinct Giant Giraffid Fossil',
+                yearNumeric: -2500000,
+                site: 'Siwalik Hills, Himachal Pradesh',
+                medium: 'Permineralized cranial fossil in Siwalik sandstone',
+                dimensions: 'Skull Length 78 cm × Horn Span 94 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Sivatherium_giganteum_2.jpg?width=800',
+                summary: 'Massive horned skull of an extinct moose-sized giraffid named after Lord Shiva, unearthed in the Himalayan foothills.',
+                context: 'First described in 1836 from fossils recovered in the Siwalik Hills of northern India, Sivatherium giganteum was one of the largest ruminants ever to walk the Earth, standing over 2.2 meters tall at the shoulder.',
+                insight: 'Unlike modern long-necked giraffes, Sivatherium had a powerful, muscular build and two pairs of dramatic palmate ossicones (horn-like growths) crowning its skull.'
+            },
+            {
+                id: 'spiti-ammonite',
+                accession: 'AUR-NH-014',
+                name: 'Himalayan Spiti Giant Ammonite Fossil',
+                hall: 'natural-history',
+                region: 'India',
+                regionLabel: 'Indian Heritage',
+                era: 'Late Jurassic — Calcified Marine Cephalopod Shell',
+                yearNumeric: -155000000,
+                site: 'Spiti Valley, Himachal Pradesh',
+                medium: 'Calcite-mineralized ammonoid shell in dark Spiti shale',
+                dimensions: 'Diameter 46 cm × Depth 13 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ammonite_fossil_3.jpg?width=800',
+                summary: 'Spiraling marine fossil from the ancient Tethys Ocean, now lifted over 4,000 meters high into the Himalayas.',
+                context: 'Long before the Indian tectonic plate collided with Eurasia to raise the Himalayan peaks, Spiti Valley lay beneath the warm Tethys Sea where chambered ammonites thrived alongside Jurassic marine reptiles.',
+                insight: 'Finding ocean-dwelling ammonites thousands of meters above sea level in Himachal Pradesh provides tangible, awe-inspiring proof of continental drift and mountain building.'
+            },
+            {
+                id: 'trex-skeleton',
+                accession: 'AUR-NH-015',
+                name: 'Tyrannosaurus rex Mounted Skeleton',
+                hall: 'natural-history',
+                region: 'Foreign',
+                regionLabel: 'Global Heritage — USA',
+                era: 'Late Cretaceous, 66 MYA — Fossilized Theropod Skeleton',
+                yearNumeric: -66000000,
+                site: 'Hell Creek Formation, Montana',
+                medium: 'Fossilized bone mounted on articulated steel armature',
+                dimensions: 'Length 11.6 m × Hip Height 3.7 m',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tyrannosaurus_Rex_skeleton_is_on_display_in_the_Dinosaurs_hall_at_the_Smithsonian%27s_National_Museum_of_Natural_History_in_Washington,_D.C..jpg?width=800',
+                summary: 'Towering apex predator of Late Cretaceous North America displaying a 1.5-meter bone-crushing skull.',
+                context: 'Excavated from the fossil-rich Hell Creek Formation of Montana, this colossal theropod skeleton illustrates the biomechanical power of one of Earth’s largest terrestrial carnivores just prior to the K–Pg extinction.',
+                insight: 'CT scans of Tyrannosaurus rex skulls reveal massive olfactory bulbs and forward-facing eyes, indicating keen depth perception and an extraordinary sense of smell.'
+            },
+            {
+                id: 'archaeopteryx-berlin',
+                accession: 'AUR-NH-016',
+                name: 'Archaeopteryx lithographica (Berlin Specimen)',
+                hall: 'natural-history',
+                region: 'Foreign',
+                regionLabel: 'Global Heritage — Germany',
+                era: 'Late Jurassic, 150 MYA — Feathered Transitional Fossil',
+                yearNumeric: -150000000,
+                site: 'Solnhofen Limestone, Bavaria',
+                medium: 'Articulated skeleton & feather impressions in lithographic limestone',
+                dimensions: 'Slab Height 48 cm × Width 39 cm',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Archaeopteryx_lithographica_(Berlin_specimen).jpg?width=800',
+                summary: 'World-famous transitional fossil preserving delicate flight feathers alongside dinosaurian teeth and a bony tail.',
+                context: 'Discovered in the fine-grained Solnhofen limestone quarries of Bavaria in the 1870s, the Berlin Specimen of Archaeopteryx provided landmark evolutionary evidence linking non-avian theropod dinosaurs to modern birds.',
+                insight: 'The ultra-fine anoxic lagoon mud of Jurassic Bavaria preserved individual asymmetric wing-feather barbs alongside clawed fingers and toothed jaws in remarkable detail.'
+            }
+        ];
+
+        // 5 Scavenger Hunt Riddles (Indian & Global Masterworks)
+        const SCAVENGER_CLUES = [
+            {
+                step: 1,
+                targetId: 'chola-nataraja',
+                title: 'The Cosmic Dancer in Fire',
+                riddle: 'Cast in 12th-century Tamil Nadu from a sacred five-metal bronze alloy, I dance inside a flaming aureole holding the drum of creation and the flame of transformation.',
+                hint: 'Visit Medieval Art (Upper Level, North Wing) — 12th Century Bronze Sculpture from Thanjavur.',
+                options: ['chola-nataraja', 'dancing-girl', 'shah-jahan-portrait', 'ming-dragon-vase'],
+                factoid: 'Chola bronze sculptors broke the clay mold after every pour, guaranteeing that each Nataraja is a one-of-a-kind original.'
+            },
+            {
+                step: 2,
+                targetId: 'rosetta-stone',
+                title: 'The Key to Three Scripts',
+                riddle: 'Carved into dark granodiorite in 196 BCE along the Nile Delta, my three stacked scripts unlocked three millennia of forgotten Egyptian hieroglyphs.',
+                hint: 'Explore Ancient Civilization Hall (Ground Floor, East Wing) — Ptolemaic Granodiorite Stele from Rashid.',
+                options: ['tutankhamun-mask', 'rosetta-stone', 'lion-capital', 'lindisfarne-gospels'],
+                factoid: 'Jean-François Champollion deciphered the hieroglyphic text in 1822 by matching royal names enclosed inside oval cartouches.'
+            },
+            {
+                step: 3,
+                targetId: 'dancing-girl',
+                title: 'Bangles of the Ancient Indus',
+                riddle: 'Standing barely 10.5 centimeters tall from c. 2500 BCE, I am a bronze statuette from Mohenjo-daro wearing twenty-four bangles stacked along my left arm.',
+                hint: 'Look in Ancient Civilization Hall (Ground Floor, East Wing) — Indus Valley Bronze Statuette.',
+                options: ['lion-capital', 'dancing-girl', 'chola-nataraja', 'indian-katar'],
+                factoid: 'Her poised, naturalistic posture proved that Indus Valley artisans mastered complex lost-wax bronze casting over 4,500 years ago.'
+            },
+            {
+                step: 4,
+                targetId: 'aurangzeb-khanjar',
+                title: 'Nephrite Jade of the Imperial Karkhana',
+                riddle: 'Crafted in 17th-century Delhi with a curved watered-steel blade and a luminous white jade hilt, I carry the imperial cartouche of a Mughal emperor.',
+                hint: 'Check Royal Weapons & Armory (Ground Floor, West Wing) — 17th Century Mughal Nephrite Jade Dagger.',
+                options: ['indian-katar', 'samurai-oyoroi', 'aurangzeb-khanjar', 'maximilian-armor'],
+                factoid: 'Mughal emperors prized pale Khotan nephrite jade both for its serene luster and the belief that jade guarded rulers from poison.'
+            },
+            {
+                step: 5,
+                targetId: 'archaeopteryx-berlin',
+                title: 'Feathers Trapped in Bavarian Stone',
+                riddle: 'Preserved in 150-million-year-old Solnhofen limestone, I unite asymmetric bird feathers with dinosaurian teeth, clawed fingers, and a long bony tail.',
+                hint: 'Head to Natural History (Upper Level, South Wing) — Late Jurassic Transitional Fossil from Germany.',
+                options: ['spiti-ammonite', 'trex-skeleton', 'sivatherium-skull', 'archaeopteryx-berlin'],
+                factoid: 'The Berlin Specimen of Archaeopteryx is widely celebrated as one of the most complete and iconic transitional fossils ever found.'
+            }
+        ];
+
+        /* =====================================================================
+           2. GRACEFUL SVG FALLBACK HANDLER (ZERO BROKEN IMAGES EVER)
+           ===================================================================== */
+        window.handleImgError = function(imgEl, title, era) {
+            if (!imgEl || !imgEl.parentElement) return;
+            imgEl.style.display = 'none';
+            const parent = imgEl.parentElement;
+            parent.classList.remove('img-skeleton');
+            if (parent.querySelector('.svg-fallback-plate')) return;
+
+            const fallback = document.createElement('div');
+            fallback.className = 'svg-fallback-plate w-full h-full flex flex-col items-center justify-center p-4 text-center bg-parchment dark:bg-[#191815] text-bronze';
+            fallback.innerHTML = `
+                <svg class="w-10 h-10 mb-2 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18M4 18h16M5 10v8M9 10v8M15 10v8M19 10v8M2 10l10-7 10 7H2z"/>
+                </svg>
+                <span class="font-serif text-xs font-semibold text-obsidian dark:text-[#FAF7F2] line-clamp-2">${title}</span>
+                <span class="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-1">${era}</span>
+            `;
+            parent.appendChild(fallback);
+        };
+
+        /* =====================================================================
+           3. APPLICATION STATE & STORAGE HELPERS
+           ===================================================================== */
+        const state = {
+            activeHall: 'all',
+            activeRegion: 'all',
+            searchQuery: '',
+            sortBy: 'hall',
+            bookmarks: [],
+            huntAnswers: {}, // { step: true }
+            huntWrongAttempts: 0,
+            tickets: { adult: 1, student: 0, senior: 0, child: 0 },
+            addons: { audio: false, curator: false, catalogue: false },
+            promoApplied: false,
+            activeSpeechId: null
+        };
+
+        function loadPersistedState() {
+            try {
+                if (localStorage.getItem('aurelia_theme') === 'dark') {
+                    document.documentElement.classList.add('dark');
+                }
+                const savedBookmarks = JSON.parse(localStorage.getItem('aurelia_bookmarks') || '[]');
+                if (Array.isArray(savedBookmarks)) {
+                    state.bookmarks = savedBookmarks.filter(id => ARTIFACTS.some(a => a.id === id));
+                }
+            } catch (e) {}
+        }
+
+        function saveBookmarks() {
+            try {
+                localStorage.setItem('aurelia_bookmarks', JSON.stringify(state.bookmarks));
+            } catch (e) {}
+        }
+
+        /* =====================================================================
+           4. TOAST NOTIFICATIONS
+           ===================================================================== */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const borderClass = type === 'success'
+                ? 'border-emerald-500/60'
+                : type === 'warning'
+                ? 'border-terracotta'
+                : 'border-bronze/60';
+
+            toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-2xl border ${borderClass} bg-obsidian dark:bg-[#23211E] text-alabaster shadow-xl text-xs font-medium flex items-center gap-2.5`;
+            toast.innerHTML = `
+                <span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : type === 'warning' ? 'bg-terracotta-light' : 'bg-bronze-light'} shrink-0"></span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3200);
+        }
+
+        /* =====================================================================
+           5. THEME TOGGLE (DAYLIGHT GALLERY / EVENING VAULT)
+           ===================================================================== */
+        function updateThemeUI() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const label = document.getElementById('theme-label');
+            if (label) label.textContent = isDark ? 'Daylight Gallery' : 'Evening Vault';
+        }
+
+        function initThemeToggle() {
+            updateThemeUI();
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                updateThemeUI();
+                try { localStorage.setItem('aurelia_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+                showToast(isDark ? 'Switched to Evening Vault theme' : 'Switched to Daylight Gallery theme');
+            });
+        }
+
+        /* =====================================================================
+           6. INTERACTIVE FLOOR PLAN & HALL OVERVIEW PANEL
+           ===================================================================== */
+        function selectHall(hallId) {
+            state.activeHall = hallId;
+
+            document.querySelectorAll('.floor-wing').forEach(wing => {
+                wing.classList.toggle('active-wing', wing.dataset.hall === hallId);
+            });
+
+            renderFloorTabs();
+            renderHallOverview();
+            renderExplorerHallPills();
+            renderArtifacts();
+        }
+
+        function renderFloorTabs() {
+            const container = document.getElementById('floor-tabs');
+            const keys = ['all', 'ancient-civilization', 'royal-weapons', 'medieval-art', 'natural-history'];
+            container.innerHTML = keys.map(key => {
+                const h = HALLS[key];
+                const isActive = state.activeHall === key;
+                return `
+                    <button type="button" data-hall-tab="${key}" role="tab" aria-selected="${isActive}"
+                        class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border ${
+                            isActive
+                                ? 'bg-obsidian dark:bg-bronze text-alabaster dark:text-obsidian border-obsidian dark:border-bronze shadow-sm'
+                                : 'bg-white dark:bg-vaultCard text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-800 hover:border-bronze'
+                        }">
+                        ${h.shortName} <span class="opacity-70 ml-1">(${h.count})</span>
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('[data-hall-tab]').forEach(btn => {
+                btn.addEventListener('click', () => selectHall(btn.dataset.hallTab));
+            });
+        }
+
+        function renderHallOverview() {
+            const panel = document.getElementById('hall-overview-panel');
+            const hall = HALLS[state.activeHall];
+            const highlight = ARTIFACTS.find(a => a.id === hall.highlightId) || ARTIFACTS[0];
+            const hallArtifacts = state.activeHall === 'all'
+                ? ARTIFACTS
+                : ARTIFACTS.filter(a => a.hall === state.activeHall);
+            const indianCount = hallArtifacts.filter(a => a.region === 'India').length;
+            const foreignCount = hallArtifacts.filter(a => a.region === 'Foreign').length;
+
+            panel.innerHTML = `
+                <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-3">
+                        <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-bronze/15 text-bronze dark:text-bronze-light">${hall.floor}</span>
+                        <span class="px-3 py-1 rounded-full text-[11px] font-semibold bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">${hall.wing}</span>
+                    </div>
+
+                    <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-obsidian dark:text-[#FAF7F2]">${hall.name}</h3>
+                    <p class="text-xs font-semibold text-terracotta dark:text-terracotta-light mt-1">Span: ${hall.eraSpan}</p>
+
+                    <p class="mt-3.5 text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+                        ${hall.curatorNote}
+                    </p>
+
+                    <!-- Hall Stats -->
+                    <div class="mt-5 grid grid-cols-2 gap-3">
+                        <div class="p-3 rounded-2xl bg-alabaster dark:bg-[#151412] border border-stone-200/80 dark:border-stone-800">
+                            <div class="text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400 font-bold">Artifacts</div>
+                            <div class="font-serif text-xl font-bold mt-0.5">${hall.count} <span class="text-xs font-sans font-normal text-stone-500">(${indianCount} IN / ${foreignCount} Global)</span></div>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-alabaster dark:bg-[#151412] border border-stone-200/80 dark:border-stone-800">
+                            <div class="text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400 font-bold">Suggested Time</div>
+                            <div class="font-serif text-xl font-bold mt-0.5">${hall.suggestedTime}</div>
+                        </div>
+                    </div>
+
+                    <!-- Highlight Preview Thumbnail -->
+                    <div class="mt-4 p-3 rounded-2xl bg-alabaster dark:bg-[#151412] border border-stone-200/80 dark:border-stone-800 flex items-center gap-3.5">
+                        <div class="w-16 h-16 rounded-xl overflow-hidden shrink-0 img-skeleton border border-stone-200 dark:border-stone-700">
+                            <img src="${highlight.image}" alt="${highlight.name}" referrerpolicy="no-referrer" loading="lazy"
+                                onload="this.classList.remove('opacity-0')"
+                                onerror="handleImgError(this, '${highlight.name.replace(/'/g, "\\'")}', '${highlight.era.replace(/'/g, "\\'")}')"
+                                class="w-full h-full object-cover opacity-0 transition-opacity duration-500">
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[10px] uppercase tracking-wider font-bold text-bronze">Hall Highlight</div>
+                            <div class="font-serif text-sm font-semibold truncate">${highlight.name}</div>
+                            <button type="button" id="overview-highlight-btn" class="text-xs font-semibold text-terracotta dark:text-terracotta-light hover:underline mt-0.5">
+                                Inspect Placard &rarr;
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-5 pt-4 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between gap-3">
+                    <a href="#artifact-explorer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-obsidian dark:bg-bronze text-alabaster dark:text-obsidian text-xs font-bold hover:opacity-90 transition-opacity">
+                        <span>Explore ${hall.shortName}</span>
+                        <span>&darr;</span>
+                    </a>
+                    ${state.activeHall !== 'all' ? `
+                        <button type="button" id="overview-reset-hall" class="text-xs font-semibold text-stone-500 hover:text-bronze underline">
+                            Reset to All
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+
+            document.getElementById('overview-highlight-btn').addEventListener('click', () => openArtifactModal(highlight.id));
+            const resetBtn = document.getElementById('overview-reset-hall');
+            if (resetBtn) resetBtn.addEventListener('click', () => selectHall('all'));
+        }
+
+        function initFloorPlanEvents() {
+            document.querySelectorAll('.floor-wing').forEach(wing => {
+                wing.addEventListener('click', () => selectHall(wing.dataset.hall));
+                wing.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        selectHall(wing.dataset.hall);
+                    }
+                });
+            });
+
+            const rotunda = document.getElementById('central-rotunda');
+            rotunda.addEventListener('click', () => selectHall('all'));
+            rotunda.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    selectHall('all');
+                }
+            });
+
+            document.getElementById('floor-reset-btn').addEventListener('click', () => selectHall('all'));
+        }
+
+        /* =====================================================================
+           7. ARTIFACT EXPLORER, FILTERS & MUSEUM PLACARD MODAL + LIGHTBOX
+           ===================================================================== */
+        function renderExplorerHallPills() {
+            const container = document.getElementById('explorer-hall-pills');
+            const keys = ['all', 'ancient-civilization', 'royal-weapons', 'medieval-art', 'natural-history'];
+            container.innerHTML = `<span class="text-xs font-semibold text-stone-400 mr-1">Gallery:</span>` + keys.map(key => {
+                const isActive = state.activeHall === key;
+                return `
+                    <button type="button" data-pill-hall="${key}"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                            isActive
+                                ? 'bg-bronze text-white'
+                                : 'bg-alabaster dark:bg-[#151412] text-stone-600 dark:text-stone-300 hover:bg-parchment dark:hover:bg-stone-800'
+                        }">
+                        ${HALLS[key].shortName}
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('[data-pill-hall]').forEach(btn => {
+                btn.addEventListener('click', () => selectHall(btn.dataset.pillHall));
+            });
+        }
+
+        function updateRegionButtons() {
+            document.querySelectorAll('.region-filter-btn').forEach(btn => {
+                const isActive = btn.dataset.region === state.activeRegion;
+                btn.className = `region-filter-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
+                    isActive
+                        ? 'bg-obsidian dark:bg-bronze text-alabaster dark:text-obsidian shadow-sm'
+                        : 'text-stone-600 dark:text-stone-400 hover:text-obsidian dark:hover:text-white'
+                }`;
+            });
+        }
+
+        function getFilteredArtifacts() {
+            const q = state.searchQuery.trim().toLowerCase();
+            let list = ARTIFACTS.filter(item => {
+                const matchHall = state.activeHall === 'all' || item.hall === state.activeHall;
+                const matchRegion = state.activeRegion === 'all' || item.region === state.activeRegion;
+                const matchSearch = !q ||
+                    item.name.toLowerCase().includes(q) ||
+                    item.era.toLowerCase().includes(q) ||
+                    item.site.toLowerCase().includes(q) ||
+                    item.context.toLowerCase().includes(q);
+                return matchHall && matchRegion && matchSearch;
+            });
+
+            if (state.sortBy === 'oldest') {
+                list.sort((a, b) => a.yearNumeric - b.yearNumeric);
+            } else if (state.sortBy === 'newest') {
+                list.sort((a, b) => b.yearNumeric - a.yearNumeric);
+            } else if (state.sortBy === 'az') {
+                list.sort((a, b) => a.name.localeCompare(b.name));
+            }
+            return list;
+        }
+
+        function renderArtifacts() {
+            const grid = document.getElementById('artifacts-grid');
+            const emptyState = document.getElementById('artifacts-empty');
+            const countStatus = document.getElementById('artifact-count-status');
+            const items = getFilteredArtifacts();
+
+            countStatus.textContent = `Showing ${items.length} of ${ARTIFACTS.length} artifacts`;
+
+            if (items.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            grid.innerHTML = items.map(item => {
+                const isSaved = state.bookmarks.includes(item.id);
+                const hallName = HALLS[item.hall].shortName;
+                const regionStyle = item.region === 'India'
+                    ? 'bg-terracotta/90 text-white'
+                    : 'bg-obsidian/85 text-bronze-light border border-bronze/40';
+                const safeName = item.name.replace(/'/g, "\\'");
+                const safeEra = item.era.replace(/'/g, "\\'");
+
+                return `
+                    <article class="group rounded-3xl bg-white dark:bg-vaultCard border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-editorial dark:shadow-editorialDark hover:border-bronze/75 transition-all flex flex-col">
+                        <!-- Real Wikimedia Commons Artifact Photograph -->
+                        <div data-inspect-id="${item.id}" class="inspect-trigger relative h-56 img-skeleton border-b border-stone-200/70 dark:border-stone-800 overflow-hidden cursor-pointer">
+                            <img
+                                src="${item.image}"
+                                alt="${item.name}"
+                                referrerpolicy="no-referrer"
+                                loading="lazy"
+                                onload="this.classList.remove('opacity-0'); this.parentElement.classList.remove('img-skeleton')"
+                                onerror="handleImgError(this, '${safeName}', '${safeEra}')"
+                                class="w-full h-full object-cover object-center opacity-0 group-hover:scale-105 transition-all duration-500"
+                            >
+                            <!-- Subtle Bottom Vignette -->
+                            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/55 to-transparent"></div>
+
+                            <!-- Region Badge -->
+                            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm ${regionStyle}">
+                                ${item.region === 'India' ? 'Indian Heritage' : 'Global Heritage'}
+                            </span>
+
+                            <!-- Hall Badge -->
+                            <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-md bg-black/55 backdrop-blur-sm text-[10px] font-semibold text-stone-100">
+                                ${hallName}
+                            </span>
+
+                            <!-- Bookmark Toggle -->
+                            <button type="button" data-bookmark-id="${item.id}" aria-label="${isSaved ? 'Remove from My Tour' : 'Add to My Tour'}"
+                                class="bookmark-card-btn absolute top-3 right-3 w-8 h-8 rounded-full border flex items-center justify-center backdrop-blur-sm transition-all ${
+                                    isSaved
+                                        ? 'bg-bronze border-bronze text-white shadow-md'
+                                        : 'bg-white/90 dark:bg-obsidian/80 border-white/40 text-obsidian dark:text-stone-200 hover:border-bronze hover:text-bronze'
+                                }">
+                                <svg class="w-4 h-4" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                            </button>
+                        </div>
+
+                        <!-- Card Content -->
+                        <div class="p-5 flex-1 flex flex-col justify-between">
+                            <div>
+                                <h3 class="font-serif text-lg font-semibold leading-snug text-obsidian dark:text-[#FAF7F2]">${item.name}</h3>
+
+                                <div class="mt-2.5 space-y-1.5 text-xs">
+                                    <div class="flex items-start gap-1.5 text-stone-700 dark:text-stone-300">
+                                        <span class="text-bronze font-bold shrink-0">Era:</span>
+                                        <span>${item.era}</span>
+                                    </div>
+                                    <div class="flex items-start gap-1.5 text-stone-600 dark:text-stone-400">
+                                        <span class="text-terracotta dark:text-terracotta-light font-bold shrink-0">Site:</span>
+                                        <span>${item.site}</span>
+                                    </div>
+                                </div>
+
+                                <p class="mt-3 text-xs text-stone-500 dark:text-stone-400 leading-relaxed line-clamp-3">
+                                    ${item.summary}
+                                </p>
+                            </div>
+
+                            <div class="mt-5 pt-3.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
+                                <button type="button" data-inspect-id="${item.id}"
+                                    class="inspect-trigger text-xs font-bold text-obsidian dark:text-bronze-light hover:text-bronze inline-flex items-center gap-1.5 transition-colors">
+                                    <span>Inspect Placard</span>
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                                <button type="button" data-bookmark-id="${item.id}" class="bookmark-card-btn text-[11px] font-semibold ${isSaved ? 'text-bronze' : 'text-stone-400 hover:text-bronze'} transition-colors">
+                                    ${isSaved ? 'In My Tour ✓' : '+ Add to Tour'}
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            grid.querySelectorAll('.inspect-trigger').forEach(el => {
+                el.addEventListener('click', () => openArtifactModal(el.dataset.inspectId));
+            });
+            grid.querySelectorAll('.bookmark-card-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleBookmark(btn.dataset.bookmarkId);
+                });
+            });
+        }
+
+        /* =====================================================================
+           8. MUSEUM PLACARD MODAL, LIGHTBOX & WEB SPEECH AUDIO GUIDE
+           ===================================================================== */
+        function stopAudioGuide() {
+            if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+            }
+            state.activeSpeechId = null;
+            updateModalAudioButton();
+        }
+
+        function toggleAudioGuide(artifact) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Audio Guide is not supported in this browser.', 'warning');
+                return;
+            }
+            if (state.activeSpeechId === artifact.id) {
+                stopAudioGuide();
+                return;
+            }
+            stopAudioGuide();
+            try {
+                const script = `${artifact.name}. ${artifact.era}. Excavated at ${artifact.site}. ${artifact.context} Curator's insight: ${artifact.insight}`;
+                const utterance = new SpeechSynthesisUtterance(script);
+                utterance.rate = 0.96;
+                utterance.onend = () => {
+                    state.activeSpeechId = null;
+                    updateModalAudioButton();
+                };
+                utterance.onerror = () => {
+                    state.activeSpeechId = null;
+                    updateModalAudioButton();
+                };
+                state.activeSpeechId = artifact.id;
+                window.speechSynthesis.speak(utterance);
+                updateModalAudioButton();
+            } catch (e) {
+                showToast('Unable to start audio playback.', 'warning');
+            }
+        }
+
+        function updateModalAudioButton() {
+            const btn = document.getElementById('modal-audio-btn');
+            if (!btn) return;
+            const isPlaying = state.activeSpeechId === btn.dataset.audioArtifact;
+            btn.innerHTML = isPlaying
+                ? `<span class="flex items-end gap-0.5 h-3.5 mr-1">
+                        <span class="eq-bar w-0.5 h-full bg-current rounded-full"></span>
+                        <span class="eq-bar w-0.5 h-full bg-current rounded-full"></span>
+                        <span class="eq-bar w-0.5 h-full bg-current rounded-full"></span>
+                   </span>
+                   <span>Stop Audio Guide</span>`
+                : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                   <span>Play Audio Guide</span>`;
+        }
+
+        function openLightbox(item) {
+            const lb = document.getElementById('photo-lightbox');
+            const img = document.getElementById('lightbox-img');
+            const cap = document.getElementById('lightbox-caption');
+            img.src = item.image;
+            img.alt = item.name;
+            cap.textContent = `${item.name} — ${item.era} (Archive Credit: Wikimedia Commons)`;
+            lb.classList.remove('hidden');
+            lb.classList.add('flex');
+        }
+
+        function closeLightbox() {
+            const lb = document.getElementById('photo-lightbox');
+            lb.classList.add('hidden');
+            lb.classList.remove('flex');
+        }
+
+        function openArtifactModal(artifactId) {
+            const item = ARTIFACTS.find(a => a.id === artifactId);
+            if (!item) return;
+
+            stopAudioGuide();
+            const isSaved = state.bookmarks.includes(item.id);
+            const hall = HALLS[item.hall];
+            const modal = document.getElementById('artifact-modal');
+            const body = document.getElementById('artifact-modal-body');
+            const safeName = item.name.replace(/'/g, "\\'");
+            const safeEra = item.era.replace(/'/g, "\\'");
+
+            body.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                    <!-- Full-Bleed Real Photograph with Click-to-Zoom -->
+                    <div class="md:col-span-5">
+                        <div id="modal-photo-zoom" title="Click to zoom full-screen"
+                            class="group relative rounded-2xl overflow-hidden bg-obsidian border border-stone-200 dark:border-stone-800 h-72 sm:h-80 img-skeleton cursor-zoom-in shadow-md">
+                            <img
+                                src="${item.image}"
+                                alt="${item.name}"
+                                referrerpolicy="no-referrer"
+                                onload="this.classList.remove('opacity-0'); this.parentElement.classList.remove('img-skeleton')"
+                                onerror="handleImgError(this, '${safeName}', '${safeEra}')"
+                                class="w-full h-full object-cover object-center opacity-0 group-hover:scale-105 transition-all duration-500"
+                            >
+                            <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-sm text-[11px] font-semibold text-white flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"/></svg>
+                                Zoom Photo
+                            </span>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 px-1">
+                            <span>Accession: <strong class="font-mono text-obsidian dark:text-stone-200">${item.accession}</strong></span>
+                            <span>Photo: Wikimedia Commons</span>
+                        </div>
+                    </div>
+
+                    <!-- Placard Information -->
+                    <div class="md:col-span-7 space-y-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${item.region === 'India' ? 'bg-terracotta/15 text-terracotta dark:text-[#E59898]' : 'bg-bronze/15 text-bronze-dark dark:text-bronze-light'}">
+                                ${item.regionLabel}
+                            </span>
+                            <span class="text-xs font-medium text-stone-500 dark:text-stone-400">${hall.name} &bull; ${hall.floor}</span>
+                        </div>
+
+                        <div>
+                            <h3 class="font-serif text-2xl sm:text-3xl font-semibold leading-tight">${item.name}</h3>
+                            <p class="text-sm font-semibold text-bronze mt-1">${item.era}</p>
+                        </div>
+
+                        <p class="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
+                            ${item.context}
+                        </p>
+
+                        <!-- Curator's Insight Callout -->
+                        <div class="p-3.5 rounded-2xl bg-bronze/10 border border-bronze/25">
+                            <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-bronze">Curator's Insight</div>
+                            <p class="text-xs text-stone-700 dark:text-stone-300 mt-1 leading-relaxed">${item.insight}</p>
+                        </div>
+
+                        <!-- Metadata Grid -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div class="p-3 rounded-xl bg-white dark:bg-[#151412] border border-stone-200/80 dark:border-stone-800">
+                                <div class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Excavation Site</div>
+                                <div class="font-semibold mt-0.5">${item.site}</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-white dark:bg-[#151412] border border-stone-200/80 dark:border-stone-800">
+                                <div class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Dimensions</div>
+                                <div class="font-semibold mt-0.5">${item.dimensions}</div>
+                            </div>
+                            <div class="sm:col-span-2 p-3 rounded-xl bg-white dark:bg-[#151412] border border-stone-200/80 dark:border-stone-800">
+                                <div class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Medium &amp; Technique</div>
+                                <div class="font-semibold mt-0.5">${item.medium}</div>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Controls -->
+                        <div class="pt-2 flex flex-wrap items-center gap-3">
+                            <button id="modal-audio-btn" type="button" data-audio-artifact="${item.id}"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-obsidian dark:bg-bronze text-alabaster dark:text-obsidian text-xs font-bold hover:opacity-90 transition-opacity">
+                            </button>
+
+                            <button id="modal-bookmark-btn" type="button"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-colors ${
+                                    isSaved
+                                        ? 'bg-bronze/15 border-bronze text-bronze-dark dark:text-bronze-light'
+                                        : 'border-stone-300 dark:border-stone-700 hover:border-bronze'
+                                }">
+                                <svg class="w-4 h-4" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                                <span>${isSaved ? 'Saved in My Tour' : 'Add to My Tour'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            updateModalAudioButton();
+            document.getElementById('modal-photo-zoom').addEventListener('click', () => openLightbox(item));
+            document.getElementById('modal-audio-btn').addEventListener('click', () => toggleAudioGuide(item));
+            document.getElementById('modal-bookmark-btn').addEventListener('click', () => {
+                toggleBookmark(item.id);
+                openArtifactModal(item.id);
+            });
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeArtifactModal() {
+            stopAudioGuide();
+            const modal = document.getElementById('artifact-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* =====================================================================
+           9. "MY CURATED TOUR" BOOKMARK DRAWER (WITH REAL PHOTO THUMBNAILS)
+           ===================================================================== */
+        function toggleBookmark(artifactId) {
+            const item = ARTIFACTS.find(a => a.id === artifactId);
+            if (!item) return;
+            const idx = state.bookmarks.indexOf(artifactId);
+            if (idx > -1) {
+                state.bookmarks.splice(idx, 1);
+                showToast(`Removed "${item.name}" from My Tour`);
+            } else {
+                state.bookmarks.push(artifactId);
+                showToast(`Added "${item.name}" to My Tour`, 'success');
+            }
+            saveBookmarks();
+            renderTourDrawer();
+            renderArtifacts();
+        }
+
+        function renderTourDrawer() {
+            const badge = document.getElementById('tour-badge-count');
+            const durationEl = document.getElementById('tour-duration');
+            const listEl = document.getElementById('tour-drawer-list');
+
+            badge.textContent = state.bookmarks.length;
+            const mins = state.bookmarks.length * 12;
+            durationEl.textContent = mins === 0 ? '0 mins' : `~${mins} mins`;
+
+            if (state.bookmarks.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-12 px-4 rounded-2xl border border-dashed border-stone-300 dark:border-stone-700">
+                        <p class="font-serif text-lg font-semibold">Your Tour Itinerary is Empty</p>
+                        <p class="text-xs text-stone-500 dark:text-stone-400 mt-1.5">Bookmark artifacts in the Explorer to build your personal route (~12 mins per artifact).</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = state.bookmarks.map(id => {
+                const item = ARTIFACTS.find(a => a.id === id);
+                if (!item) return '';
+                const safeName = item.name.replace(/'/g, "\\'");
+                const safeEra = item.era.replace(/'/g, "\\'");
+                return `
+                    <div class="p-3 rounded-2xl bg-white dark:bg-[#151412] border border-stone-200 dark:border-stone-800 flex items-center gap-3">
+                        <div class="w-14 h-14 rounded-xl overflow-hidden shrink-0 img-skeleton border border-stone-200 dark:border-stone-700">
+                            <img src="${item.image}" alt="${item.name}" referrerpolicy="no-referrer" loading="lazy"
+                                onload="this.classList.remove('opacity-0')"
+                                onerror="handleImgError(this, '${safeName}', '${safeEra}')"
+                                class="w-full h-full object-cover opacity-0 transition-opacity duration-300">
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[10px] uppercase tracking-wider font-bold text-bronze">${HALLS[item.hall].shortName}</div>
+                            <div class="font-serif text-sm font-semibold truncate">${item.name}</div>
+                            <div class="text-[11px] text-stone-500 dark:text-stone-400 truncate">${item.site}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" data-tour-inspect="${item.id}" class="px-2.5 py-1.5 rounded-lg bg-alabaster dark:bg-vaultCard border border-stone-200 dark:border-stone-700 text-[11px] font-semibold hover:border-bronze">Placard</button>
+                            <button type="button" data-tour-remove="${item.id}" aria-label="Remove from tour" class="p-1.5 rounded-lg text-stone-400 hover:text-terracotta">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            listEl.querySelectorAll('[data-tour-inspect]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    closeTourDrawer();
+                    openArtifactModal(btn.dataset.tourInspect);
+                });
+            });
+            listEl.querySelectorAll('[data-tour-remove]').forEach(btn => {
+                btn.addEventListener('click', () => toggleBookmark(btn.dataset.tourRemove));
+            });
+        }
+
+        function openTourDrawer() {
+            document.getElementById('tour-drawer-backdrop').classList.remove('hidden');
+            document.getElementById('tour-drawer').classList.remove('translate-x-full');
+        }
+
+        function closeTourDrawer() {
+            document.getElementById('tour-drawer-backdrop').classList.add('hidden');
+            document.getElementById('tour-drawer').classList.add('translate-x-full');
+        }
+
+        /* =====================================================================
+           10. INTERACTIVE 'MUSEUM SCAVENGER HUNT' QUIZ (WITH PHOTO REVEAL)
+           ===================================================================== */
+        function renderScavengerHunt() {
+            const container = document.getElementById('scavenger-cards');
+            const solvedCount = Object.values(state.huntAnswers).filter(Boolean).length;
+            const score = Math.max(0, solvedCount * 20 - state.huntWrongAttempts * 5);
+
+            document.getElementById('hunt-progress-text').textContent = `${solvedCount} / 5 Found`;
+            document.getElementById('hunt-progress-bar').style.width = `${(solvedCount / 5) * 100}%`;
+            document.getElementById('hunt-score-text').textContent = `${score} / 100 pts`;
+
+            const banner = document.getElementById('hunt-complete-banner');
+            banner.classList.toggle('hidden', solvedCount < 5);
+
+            container.innerHTML = SCAVENGER_CLUES.map(clue => {
+                const isSolved = state.huntAnswers[clue.step] === true;
+                const target = ARTIFACTS.find(a => a.id === clue.targetId);
+                const safeName = target.name.replace(/'/g, "\\'");
+                const safeEra = target.era.replace(/'/g, "\\'");
+
+                return `
+                    <div class="rounded-3xl bg-white dark:bg-vaultCard border ${isSolved ? 'border-emerald-500/60' : 'border-stone-200/90 dark:border-stone-800'} p-6 shadow-editorial dark:shadow-editorialDark flex flex-col justify-between transition-all">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${isSolved ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-bronze/15 text-bronze'}">
+                                    Clue #${clue.step} ${isSolved ? '• Found' : ''}
+                                </span>
+                                ${!isSolved ? `
+                                    <button type="button" data-hint-toggle="${clue.step}" class="text-xs font-semibold text-stone-500 hover:text-bronze underline">
+                                        Curator's Hint
+                                    </button>
+                                ` : ''}
+                            </div>
+
+                            <h3 class="font-serif text-xl font-semibold">${clue.title}</h3>
+                            <p class="mt-2.5 text-sm text-stone-600 dark:text-stone-300 leading-relaxed italic">
+                                "${clue.riddle}"
+                            </p>
+
+                            <!-- Collapsible Curator Hint -->
+                            <div id="hunt-hint-${clue.step}" class="hidden mt-3 p-3 rounded-xl bg-bronze/10 border border-bronze/25 text-xs text-stone-700 dark:text-stone-300">
+                                <strong>Curator's Hint:</strong> ${clue.hint}
+                            </div>
+                        </div>
+
+                        <!-- Answer Choices OR Photo Reveal + Factoid -->
+                        <div class="mt-5 pt-4 border-t border-stone-100 dark:border-stone-800">
+                            ${isSolved ? `
+                                <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-3">
+                                    <div class="w-16 h-16 rounded-xl overflow-hidden shrink-0 img-skeleton border border-emerald-500/30">
+                                        <img src="${target.image}" alt="${target.name}" referrerpolicy="no-referrer"
+                                            onload="this.classList.remove('opacity-0')"
+                                            onerror="handleImgError(this, '${safeName}', '${safeEra}')"
+                                            class="w-full h-full object-cover opacity-0 transition-opacity duration-300">
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-emerald-700 dark:text-emerald-400">Discovered: ${target.name}</div>
+                                        <p class="text-xs text-stone-600 dark:text-stone-300 mt-1 leading-relaxed">${clue.factoid}</p>
+                                        <button type="button" data-hunt-inspect="${target.id}" class="mt-1.5 text-[11px] font-bold text-bronze hover:underline">
+                                            Inspect Placard &rarr;
+                                        </button>
+                                    </div>
+                                </div>
+                            ` : `
+                                <div class="space-y-2">
+                                    ${clue.options.map(optId => {
+                                        const optArtifact = ARTIFACTS.find(a => a.id === optId);
+                                        return `
+                                            <button type="button" data-clue-step="${clue.step}" data-answer-id="${optId}"
+                                                class="hunt-option-btn w-full text-left px-3.5 py-2.5 rounded-xl bg-alabaster dark:bg-[#151412] border border-stone-200 dark:border-stone-700 hover:border-bronze text-xs font-medium transition-all flex items-center justify-between gap-2">
+                                                <span class="truncate">${optArtifact.name}</span>
+                                                <span class="text-[10px] text-stone-400 shrink-0">${optArtifact.region === 'India' ? 'India' : 'Global'}</span>
+                                            </button>
+                                        `;
+                                    }).join('')}
+                                </div>
+                                <div id="hunt-wrong-${clue.step}" class="hidden mt-2 text-xs font-medium text-terracotta dark:text-terracotta-light"></div>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('[data-hint-toggle]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById(`hunt-hint-${btn.dataset.hintToggle}`).classList.toggle('hidden');
+                });
+            });
+
+            container.querySelectorAll('.hunt-option-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const step = Number(btn.dataset.clueStep);
+                    const answerId = btn.dataset.answerId;
+                    const clue = SCAVENGER_CLUES.find(c => c.step === step);
+
+                    if (answerId === clue.targetId) {
+                        state.huntAnswers[step] = true;
+                        const totalSolved = Object.values(state.huntAnswers).filter(Boolean).length;
+                        if (totalSolved === 5) {
+                            showToast('All 5 artifacts found! Promo code EXPLORER10 unlocked!', 'success');
+                        } else {
+                            showToast(`Correct! Clue #${step} discovered (${totalSolved}/5).`, 'success');
+                        }
+                        renderScavengerHunt();
+                    } else {
+                        state.huntWrongAttempts += 1;
+                        const wrongBox = document.getElementById(`hunt-wrong-${step}`);
+                        wrongBox.textContent = 'Not that artifact — check the era or tap Curator’s Hint!';
+                        wrongBox.classList.remove('hidden');
+                        btn.classList.add('border-terracotta', 'bg-terracotta/10');
+                        const score = Math.max(0, Object.values(state.huntAnswers).filter(Boolean).length * 20 - state.huntWrongAttempts * 5);
+                        document.getElementById('hunt-score-text').textContent = `${score} / 100 pts`;
+                    }
+                });
+            });
+
+            container.querySelectorAll('[data-hunt-inspect]').forEach(btn => {
+                btn.addEventListener('click', () => openArtifactModal(btn.dataset.huntInspect));
+            });
+        }
+
+        function copyTextFallback(text) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(`Copied "${text}" to clipboard!`, 'success');
+            } catch (e) {
+                showToast(`Promo Code: ${text}`);
+            }
+        }
+
+        /* =====================================================================
+           11. DAY-PASS BOOKING CALCULATOR, CONCESSIONS & PRINTABLE QR PASS
+           ===================================================================== */
+        function getStudentConcessionTier(studentQty) {
+            if (studentQty >= 30) return { rate: 0.40, label: '30+ Students (40% Off)' };
+            if (studentQty >= 15) return { rate: 0.30, label: '15–29 Students (30% Off)' };
+            if (studentQty >= 5)  return { rate: 0.20, label: '5–14 Students (20% Off)' };
+            return { rate: 0, label: 'Add 5+ for 20% Off' };
+        }
+
+        function calculateBooking() {
+            const { adult, student, senior, child } = state.tickets;
+            const paidVisitors = adult + student + senior;
+            const totalVisitors = paidVisitors + child;
+
+            const adultCost = adult * 450;
+            const studentBaseCost = student * 200;
+            const seniorCost = senior * 250;
+
+            const studentTier = getStudentConcessionTier(student);
+            const studentGroupDiscount = Math.round(studentBaseCost * studentTier.rate);
+            const studentNetCost = studentBaseCost - studentGroupDiscount;
+
+            const audioCost = state.addons.audio ? paidVisitors * 100 : 0;
+            const curatorCost = state.addons.curator ? paidVisitors * 250 : 0;
+            const catalogueCost = state.addons.catalogue ? 350 : 0;
+
+            const subtotalBeforePromo = adultCost + studentNetCost + seniorCost + audioCost + curatorCost + catalogueCost;
+            const promoDiscount = state.promoApplied ? Math.round(subtotalBeforePromo * 0.10) : 0;
+            const finalTotal = Math.max(0, subtotalBeforePromo - promoDiscount);
+
+            return {
+                adult, student, senior, child, paidVisitors, totalVisitors,
+                adultCost, studentBaseCost, seniorCost, studentTier, studentGroupDiscount, studentNetCost,
+                audioCost, curatorCost, catalogueCost, subtotalBeforePromo, promoDiscount, finalTotal
+            };
+        }
+
+        function renderBookingSummary() {
+            const calc = calculateBooking();
+
+            document.getElementById('qty-adult').textContent = calc.adult;
+            document.getElementById('qty-student').textContent = calc.student;
+            document.getElementById('qty-senior').textContent = calc.senior;
+            document.getElementById('qty-child').textContent = calc.child;
+
+            // Update Student Concession Pill
+            const tierPill = document.getElementById('student-tier-pill');
+            tierPill.textContent = calc.studentTier.label;
+            tierPill.className = calc.studentTier.rate > 0
+                ? 'text-[10px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full bg-terracotta text-white'
+                : 'text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-stone-200 dark:bg-stone-800 text-stone-600 dark:text-stone-300';
+
+            // Dynamic Institution Verification Field when 5+ students selected
+            document.getElementById('institution-wrapper').classList.toggle('hidden', calc.student < 5);
+
+            // Itemized Fare Lines
+            const lines = [];
+            if (calc.adult > 0) lines.push(`<div class="flex justify-between"><span>Adults × ${calc.adult}</span><span class="font-semibold">&#8377;${calc.adultCost.toLocaleString('en-IN')}</span></div>`);
+            if (calc.student > 0) lines.push(`<div class="flex justify-between"><span>Students × ${calc.student}</span><span class="font-semibold">&#8377;${calc.studentBaseCost.toLocaleString('en-IN')}</span></div>`);
+            if (calc.senior > 0) lines.push(`<div class="flex justify-between"><span>Senior Citizens × ${calc.senior}</span><span class="font-semibold">&#8377;${calc.seniorCost.toLocaleString('en-IN')}</span></div>`);
+            if (calc.child > 0) lines.push(`<div class="flex justify-between text-emerald-600 dark:text-emerald-400"><span>Children (Under 6) × ${calc.child}</span><span class="font-semibold">Free</span></div>`);
+            if (calc.audioCost > 0) lines.push(`<div class="flex justify-between text-stone-500 dark:text-stone-400"><span>Audio Guide Headset × ${calc.paidVisitors}</span><span>&#8377;${calc.audioCost.toLocaleString('en-IN')}</span></div>`);
+            if (calc.curatorCost > 0) lines.push(`<div class="flex justify-between text-stone-500 dark:text-stone-400"><span>Guided Curator Tour × ${calc.paidVisitors}</span><span>&#8377;${calc.curatorCost.toLocaleString('en-IN')}</span></div>`);
+            if (calc.catalogueCost > 0) lines.push(`<div class="flex justify-between text-stone-500 dark:text-stone-400"><span>Exhibition Catalogue (Hardcover)</span><span>&#8377;${calc.catalogueCost.toLocaleString('en-IN')}</span></div>`);
+            if (lines.length === 0) lines.push(`<div class="text-xs text-stone-400 italic">Select at least 1 visitor to calculate fare.</div>`);
+            document.getElementById('summary-lines').innerHTML = lines.join('');
+
+            // Discounts
+            const groupSavingsRow = document.getElementById('summary-group-savings');
+            if (calc.studentGroupDiscount > 0) {
+                groupSavingsRow.classList.remove('hidden');
+                document.getElementById('summary-group-label').textContent = `Student Concession: ${calc.studentTier.label}`;
+                document.getElementById('summary-group-amount').textContent = `-₹${calc.studentGroupDiscount.toLocaleString('en-IN')}`;
+            } else {
+                groupSavingsRow.classList.add('hidden');
+            }
+
+            const promoSavingsRow = document.getElementById('summary-promo-savings');
+            if (calc.promoDiscount > 0) {
+                promoSavingsRow.classList.remove('hidden');
+                document.getElementById('summary-promo-amount').textContent = `-₹${calc.promoDiscount.toLocaleString('en-IN')}`;
+            } else {
+                promoSavingsRow.classList.add('hidden');
+            }
+
+            document.getElementById('summary-visitor-count').textContent = `${calc.totalVisitors} ${calc.totalVisitors === 1 ? 'Visitor' : 'Visitors'}`;
+            document.getElementById('summary-total').textContent = `₹${calc.finalTotal.toLocaleString('en-IN')}`;
+        }
+
+        function generateQRCodeSVG(seedText) {
+            const size = 21;
+            let hash = 2166136261;
+            for (let i = 0; i < seedText.length; i++) {
+                hash ^= seedText.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+            const isFinder = (r, c) =>
+                (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+            let rects = '';
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    let dark = false;
+                    if (isFinder(r, c)) {
+                        const lr = r < 7 ? r : r - (size - 7);
+                        const lc = c < 7 ? c : c - (size - 7);
+                        dark = (lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4));
+                    } else if (r === 6 || c === 6) {
+                        dark = (r + c) % 2 === 0;
+                    } else {
+                        hash = (Math.imul(hash, 1664525) + 1013904223) >>> 0;
+                        dark = (hash & 1) === 1;
+                    }
+                    if (dark) rects += `<rect x="${c * 6 + 6}" y="${r * 6 + 6}" width="6" height="6" fill="currentColor"/>`;
+                }
+            }
+            const dim = size * 6 + 12;
+            return `<svg viewBox="0 0 ${dim} ${dim}" class="w-28 h-28 text-obsidian dark:text-[#FAF7F2] bg-white dark:bg-[#1C1B19] p-1.5 rounded-xl border border-stone-200 dark:border-stone-700">${rects}</svg>`;
+        }
+
+        function openDigitalPassModal(details, calc) {
+            const passId = `AUR-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
+            const qrSVG = generateQRCodeSVG(`${passId}|${details.name}|${details.date}`);
+            const formattedDate = new Date(details.date + 'T00:00:00').toLocaleDateString('en-IN', {
+                weekday: 'short', day: 'numeric', month: 'long', year: 'numeric'
+            });
+            const totalSaved = calc.studentGroupDiscount + calc.promoDiscount;
+
+            document.getElementById('printable-pass').innerHTML = `
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-dashed border-stone-300 dark:border-stone-700">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-[0.24em] font-bold text-bronze">Official Digital Exhibition Day-Pass</span>
+                        <h3 class="font-serif text-2xl sm:text-3xl font-semibold mt-1">Aurelia Historical City Museum</h3>
+                        <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Heritage Circle &bull; All 4 Curated Galleries Included</p>
+                    </div>
+                    <div class="text-left sm:text-right">
+                        <div class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Booking Ref</div>
+                        <div class="font-mono text-base font-bold text-bronze">${passId}</div>
+                    </div>
+                </div>
+
+                <div class="py-5 grid grid-cols-1 sm:grid-cols-12 gap-5 items-center border-b border-dashed border-stone-300 dark:border-stone-700">
+                    <div class="sm:col-span-8 space-y-3 text-xs sm:text-sm">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Primary Visitor</div>
+                                <div class="font-semibold mt-0.5">${details.name}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Email</div>
+                                <div class="font-medium mt-0.5 truncate">${details.email}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Visit Date</div>
+                                <div class="font-semibold mt-0.5">${formattedDate}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Time Slot</div>
+                                <div class="font-semibold mt-0.5">${details.slot}</div>
+                            </div>
+                        </div>
+
+                        ${details.institution ? `
+                            <div class="p-2.5 rounded-xl bg-terracotta/10 border border-terracotta/25 text-xs">
+                                <span class="font-bold text-terracotta dark:text-terracotta-light">Verified Institution:</span>
+                                <span class="ml-1 font-semibold">${details.institution}</span>
+                            </div>
+                        ` : ''}
+
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            ${calc.adult > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-xs font-semibold">Adults × ${calc.adult}</span>` : ''}
+                            ${calc.student > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-terracotta text-white text-xs font-semibold">Students × ${calc.student}${calc.studentTier.rate > 0 ? ` (${calc.studentTier.rate * 100}% Off)` : ''}</span>` : ''}
+                            ${calc.senior > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-xs font-semibold">Seniors × ${calc.senior}</span>` : ''}
+                            ${calc.child > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-xs font-semibold">Children × ${calc.child} (Free)</span>` : ''}
+                            ${state.addons.audio ? `<span class="px-2.5 py-1 rounded-lg bg-bronze/15 text-bronze-dark dark:text-bronze-light text-xs font-semibold">+ Audio Guide</span>` : ''}
+                            ${state.addons.curator ? `<span class="px-2.5 py-1 rounded-lg bg-bronze/15 text-bronze-dark dark:text-bronze-light text-xs font-semibold">+ Curator Tour</span>` : ''}
+                            ${state.addons.catalogue ? `<span class="px-2.5 py-1 rounded-lg bg-bronze/15 text-bronze-dark dark:text-bronze-light text-xs font-semibold">+ Catalogue</span>` : ''}
+                            ${state.promoApplied ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-xs font-semibold">EXPLORER10 (-10%)</span>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="sm:col-span-4 flex flex-col items-center justify-center">
+                        ${qrSVG}
+                        <span class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold mt-2">Scan at Rotunda Gate</span>
+                    </div>
+                </div>
+
+                <div class="pt-4 flex items-center justify-between">
+                    <div class="text-xs text-stone-500 dark:text-stone-400">
+                        Total Guests: <strong>${calc.totalVisitors}</strong>
+                        ${totalSaved > 0 ? ` &bull; Concessions Saved: <strong class="text-emerald-600 dark:text-emerald-400">&#8377;${totalSaved.toLocaleString('en-IN')}</strong>` : ''}
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] uppercase tracking-wider text-stone-400 font-bold block">Total Paid</span>
+                        <span class="font-serif text-2xl font-bold text-obsidian dark:text-[#FAF7F2]">&#8377;${calc.finalTotal.toLocaleString('en-IN')}</span>
+                    </div>
+                </div>
+            `;
+
+            const modal = document.getElementById('pass-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function initBookingForm() {
+            const dateInput = document.getElementById('visit-date');
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(today.getDate() + 1);
+            const toISODate = (d) => d.toISOString().split('T')[0];
+            dateInput.min = toISODate(today);
+            dateInput.value = toISODate(tomorrow);
+
+            document.querySelectorAll('.ticket-step-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const type = btn.dataset.ticket;
+                    const delta = Number(btn.dataset.delta);
+                    state.tickets[type] = Math.max(0, Math.min(100, state.tickets[type] + delta));
+                    renderBookingSummary();
+                });
+            });
+
+            document.querySelectorAll('.student-preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.tickets.student = Number(btn.dataset.setStudents);
+                    renderBookingSummary();
+                });
+            });
+
+            document.getElementById('addon-audio').addEventListener('change', (e) => {
+                state.addons.audio = e.target.checked;
+                renderBookingSummary();
+            });
+            document.getElementById('addon-curator').addEventListener('change', (e) => {
+                state.addons.curator = e.target.checked;
+                renderBookingSummary();
+            });
+            document.getElementById('addon-catalogue').addEventListener('change', (e) => {
+                state.addons.catalogue = e.target.checked;
+                renderBookingSummary();
+            });
+
+            const applyPromo = () => {
+                const input = document.getElementById('promo-input');
+                const feedback = document.getElementById('promo-feedback');
+                const code = input.value.trim().toUpperCase();
+
+                feedback.classList.remove('hidden');
+                if (code === 'EXPLORER10') {
+                    state.promoApplied = true;
+                    feedback.className = 'text-xs mt-1.5 font-semibold text-emerald-600 dark:text-emerald-400';
+                    feedback.textContent = 'Promo EXPLORER10 applied! Extra 10% discount unlocked.';
+                    showToast('Promo code EXPLORER10 applied!', 'success');
+                } else if (code === '') {
+                    state.promoApplied = false;
+                    feedback.classList.add('hidden');
+                } else {
+                    state.promoApplied = false;
+                    feedback.className = 'text-xs mt-1.5 font-medium text-terracotta dark:text-terracotta-light';
+                    feedback.textContent = 'Invalid promo code. Complete the Scavenger Hunt to unlock EXPLORER10.';
+                }
+                renderBookingSummary();
+            };
+
+            document.getElementById('apply-promo-btn').addEventListener('click', applyPromo);
+            document.getElementById('copy-promo-btn').addEventListener('click', () => copyTextFallback('EXPLORER10'));
+            document.getElementById('apply-promo-shortcut-btn').addEventListener('click', () => {
+                document.getElementById('promo-input').value = 'EXPLORER10';
+                applyPromo();
+                document.getElementById('book-pass').scrollIntoView({ behavior: 'smooth' });
+            });
+
+            document.getElementById('booking-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const errorBox = document.getElementById('booking-error');
+                errorBox.classList.add('hidden');
+
+                const name = document.getElementById('visitor-name').value.trim();
+                const email = document.getElementById('visitor-email').value.trim();
+                const date = document.getElementById('visit-date').value;
+                const slot = document.getElementById('time-slot').value;
+                const institution = document.getElementById('institution-name').value.trim();
+                const calc = calculateBooking();
+
+                if (!name) {
+                    errorBox.textContent = 'Please enter the primary visitor’s full name.';
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+                if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    errorBox.textContent = 'Please enter a valid email address for your digital pass.';
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+                if (!date) {
+                    errorBox.textContent = 'Please select a visit date.';
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+                if (calc.totalVisitors === 0) {
+                    errorBox.textContent = 'Please select at least one visitor pass.';
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+                if (calc.student >= 5 && !institution) {
+                    errorBox.textContent = 'Please enter your School, College, or University name to verify your Student Group Concession.';
+                    errorBox.classList.remove('hidden');
+                    document.getElementById('institution-name').focus();
+                    return;
+                }
+
+                openDigitalPassModal({ name, email, date, slot, institution: calc.student >= 5 ? institution : '' }, calc);
+                showToast('Digital Exhibition Day-Pass generated!', 'success');
+            });
+
+            renderBookingSummary();
+        }
+
+        /* =====================================================================
+           12. INITIALIZATION & GLOBAL EVENT BINDINGS
+           ===================================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadPersistedState();
+            initThemeToggle();
+            initFloorPlanEvents();
+            initBookingForm();
+
+            selectHall('all');
+            updateRegionButtons();
+            renderTourDrawer();
+            renderScavengerHunt();
+
+            document.getElementById('artifact-search').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                renderArtifacts();
+            });
+
+            document.querySelectorAll('.region-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.activeRegion = btn.dataset.region;
+                    updateRegionButtons();
+                    renderArtifacts();
+                });
+            });
+
+            document.getElementById('artifact-sort').addEventListener('change', (e) => {
+                state.sortBy = e.target.value;
+                renderArtifacts();
+            });
+
+            document.getElementById('clear-filters-btn').addEventListener('click', () => {
+                state.activeHall = 'all';
+                state.activeRegion = 'all';
+                state.searchQuery = '';
+                state.sortBy = 'hall';
+                document.getElementById('artifact-search').value = '';
+                document.getElementById('artifact-sort').value = 'hall';
+                updateRegionButtons();
+                selectHall('all');
+            });
+
+            document.getElementById('reset-hunt-btn').addEventListener('click', () => {
+                state.huntAnswers = {};
+                state.huntWrongAttempts = 0;
+                renderScavengerHunt();
+                showToast('Scavenger Hunt reset. Happy exploring!');
+            });
+
+            // Mobile Menu
+            const mobileBtn = document.getElementById('mobile-menu-btn');
+            const mobileNav = document.getElementById('mobile-nav');
+            mobileBtn.addEventListener('click', () => mobileNav.classList.toggle('hidden'));
+            document.querySelectorAll('.mobile-nav-link').forEach(link => {
+                link.addEventListener('click', () => mobileNav.classList.add('hidden'));
+            });
+
+            // Tour Drawer
+            document.getElementById('open-tour-btn').addEventListener('click', openTourDrawer);
+            document.getElementById('close-tour-btn').addEventListener('click', closeTourDrawer);
+            document.getElementById('tour-drawer-backdrop').addEventListener('click', closeTourDrawer);
+            document.getElementById('tour-book-cta').addEventListener('click', closeTourDrawer);
+            document.getElementById('clear-tour-btn').addEventListener('click', () => {
+                if (state.bookmarks.length === 0) return;
+                state.bookmarks = [];
+                saveBookmarks();
+                renderTourDrawer();
+                renderArtifacts();
+                showToast('Cleared all artifacts from My Tour');
+            });
+
+            // Modals & Lightbox
+            document.getElementById('close-artifact-modal').addEventListener('click', closeArtifactModal);
+            document.getElementById('artifact-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'artifact-modal') closeArtifactModal();
+            });
+
+            document.getElementById('close-lightbox-btn').addEventListener('click', closeLightbox);
+            document.getElementById('photo-lightbox').addEventListener('click', (e) => {
+                if (e.target.id === 'photo-lightbox') closeLightbox();
+            });
+
+            const closePassModal = () => {
+                const m = document.getElementById('pass-modal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            };
+            document.getElementById('close-pass-modal').addEventListener('click', closePassModal);
+            document.getElementById('pass-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'pass-modal') closePassModal();
+            });
+            document.getElementById('print-pass-btn').addEventListener('click', () => window.print());
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeLightbox();
+                    closeArtifactModal();
+                    closePassModal();
+                    closeTourDrawer();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
